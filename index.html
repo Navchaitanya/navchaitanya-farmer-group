@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Navchaitanya Farmer Group Management Software</title>
+  <style>
+    :root {
+      --primary: #14532d;
+      --primary-light: #166534;
+      --accent: #b45309;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", "Noto Sans Devanagari", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .topbar {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .topbar h1 { font-size: 1.05rem; font-weight: 700; }
+    .topbar p { font-size: 0.75rem; opacity: 0.9; }
+    .container { max-width: 1200px; margin: 16px auto; padding: 0 12px 36px; }
+    .auth-wrapper { max-width: 400px; margin: 40px auto; padding: 0 12px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-title { font-weight: 700; color: var(--primary); font-size: 1rem; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .kpi-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+    .kpi-box.warn { border-left-color: var(--danger); }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); }
+    .kpi-value { font-size: 1.25rem; font-weight: 700; margin-top: 2px; }
+    .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tab-btn {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group label { font-size: 0.8rem; font-weight: 600; }
+    input, select {
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: #fff;
+      font-family: inherit;
+    }
+    .btn {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-sm { padding: 5px 9px; font-size: 0.78rem; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { background: #f8fafc; color: var(--primary); font-weight: 700; }
+    .badge { padding: 2px 7px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    .badge-success { background: var(--success-bg); color: var(--success); }
+    .badge-danger { background: var(--danger-bg); color: var(--danger); }
+    .alert-box { padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 0.86rem; }
+    .alert-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+    .alert-success { background: var(--success-bg); color: var(--success); border: 1px solid #bbf7d0; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>नवचैतन्य शेतकरी बचत गट | Navchaitanya Farmer Group</h1>
+      <p>गाव: बोंबळी खू | नोंदणी क्र.: ATMA/LTR/DEV-309 | Maharashtra Gramin Bank</p>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <span id="user-badge" class="badge badge-success hidden"></span>
+      <button id="btn-logout" class="btn btn-secondary btn-sm hidden">Logout</button>
+    </div>
+  </header>
+
+  <div id="login-view" class="auth-wrapper">
+    <div class="card">
+      <div class="card-header"><span class="card-title">🔐 लॉगिन / Login</span></div>
+      <div id="login-alert" class="alert-box alert-danger hidden"></div>
+      <form id="login-form">
+        <div class="form-group" style="margin-bottom:10px;">
+          <label>Email</label>
+          <input type="email" id="login-email" required placeholder="Navchaitanya.farmergroup@gmail.com" />
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label>Password</label>
+          <input type="password" id="login-password" required placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Login</button>
+      </form>
+    </div>
+  </div>
+
+  <main id="app-view" class="container hidden">
+    <section class="kpi-grid">
+      <div class="kpi-box">
+        <div class="kpi-label">एकूण बचत / Total Savings</div>
+        <div id="kpi-savings" class="kpi-value">₹0</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">थकीत कर्ज / Loan Outstanding</div>
+        <div id="kpi-loans" class="kpi-value">₹0</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Cash & Bank</div>
+        <div id="kpi-cashbank" class="kpi-value" style="font-size:0.95rem;">Cash ₹0 | Bank ₹0</div>
+      </div>
+      <div class="kpi-box warn">
+        <div class="kpi-label">चालू महिना बचत थकबाकी</div>
+        <div id="kpi-pending" class="kpi-value">0</div>
+      </div>
+    </section>
+
+    <nav class="nav-tabs">
+      <button class="tab-btn active" data-tab="t-savings">💰 बचत</button>
+      <button class="tab-btn" data-tab="t-loans">🏦 कर्ज व मंजुरी</button>
+      <button class="tab-btn" data-tab="t-repay">💳 परतफेड / Pre-Closure</button>
+      <button class="tab-btn admin-only" data-tab="t-members">👥 सभासद</button>
+      <button class="tab-btn admin-only" data-tab="t-accounts">📒 Cash/Bank/Backup</button>
+    </nav>
+
+    <div id="msg-box" class="alert-box alert-success hidden"></div>
+
+    <section id="t-savings">
+      <div class="card admin-only">
+        <div class="card-header"><span class="card-title">➕ बचत जमा करा</span></div>
+        <form id="sav-form" class="form-grid">
+          <div class="form-group"><label>सभासद</label><select id="sav-mem" required></select></div>
+          <div class="form-group"><label>तारीख</label><input type="date" id="sav-date" required /></div>
+          <div class="form-group"><label>महिना</label><input type="month" id="sav-month" required /></div>
+          <div class="form-group"><label>रक्कम (₹)</label><input type="number" id="sav-amt" value="1000" min="1" step="0.01" required /></div>
+          <div class="form-group">
+            <label>पद्धत</label>
+            <select id="sav-mode">
+              <option value="Cash">Cash</option>
+              <option value="UPI">UPI</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Cheque">Cheque</option>
+              <option value="RTGS">RTGS</option>
+            </select>
+          </div>
+          <div class="form-group"><label>UTR / Ref</label><input type="text" id="sav-ref" /></div>
+          <div class="form-group" style="justify-content:flex-end;"><button class="btn btn-primary" type="submit">जमा करा</button></div>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">📖 बचत पासबुक</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>पावती</th><th>तारीख</th><th>महिना</th><th>सभासद</th><th>पद्धत</th><th>रक्कम</th></tr></thead>
+            <tbody id="sav-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="t-loans" class="hidden">
+      <div class="card">
+        <div class="card-header"><span class="card-title">📝 नवीन कर्ज अर्ज</span></div>
+        <form id="loan-form" class="form-grid">
+          <div class="form-group"><label>सभासद</label><select id="loan-mem" required></select></div>
+          <div class="form-group"><label>रक्कम (₹)</label><input type="number" id="loan-amt" value="50000" min="100" step="0.01" required /></div>
+          <div class="form-group"><label>मासिक व्याजदर (%)</label><input type="number" id="loan-rate" value="2" min="0" step="0.05" required /></div>
+          <div class="form-group">
+            <label>व्याज पद्धत</label>
+            <select id="loan-method">
+              <option value="Daily Reducing">Daily Reducing (365)</option>
+              <option value="Monthly Reducing">Monthly Reducing</option>
+            </select>
+          </div>
+          <div class="form-group"><label>मुदत (महिने)</label><input type="number" id="loan-tenure" value="12" min="1" required /></div>
+          <div class="form-group"><label>तारीख</label><input type="date" id="loan-date" required /></div>
+          <div class="form-group" style="justify-content:flex-end;"><button class="btn btn-primary" type="submit">अर्ज करा</button></div>
+        </form>
+      </div>
+
+      <div class="card admin-only">
+        <div class="card-header"><span class="card-title">💸 कर्ज वितरण (Treasurer)</span></div>
+        <form id="disb-form" class="form-grid">
+          <div class="form-group"><label>मंजूर कर्ज खाते</label><select id="disb-loan"></select></div>
+          <div class="form-group"><label>वितरण तारीख</label><input type="date" id="disb-date" required /></div>
+          <div class="form-group">
+            <label>माध्यम</label>
+            <select id="disb-mode">
+              <option value="RTGS">RTGS</option>
+              <option value="Cheque">Cheque</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Cash">Cash</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Cheque / UTR No</label><input type="text" id="disb-ref" /></div>
+          <div class="form-group" style="justify-content:flex-end;"><button class="btn btn-primary" type="submit">वितरित करा</button></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">📋 कर्ज यादी व 3-Step Approval</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>खाते क्र.</th><th>सभासद</th><th>रक्कम / दर</th><th>बाकी मुद्दल</th><th>स्थिती</th><th class="admin-only">मंजुरी</th></tr></thead>
+            <tbody id="loan-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="t-repay" class="hidden">
+      <div class="card admin-only">
+        <div class="card-header"><span class="card-title">💳 परतफेड / Pre-Closure</span></div>
+        <form id="rep-form" class="form-grid">
+          <div class="form-group"><label>सक्रिय कर्ज</label><select id="rep-loan" required></select></div>
+          <div class="form-group"><label>तारीख</label><input type="date" id="rep-date" required /></div>
+          <div class="form-group">
+            <label>प्रकार</label>
+            <select id="rep-pre">
+              <option value="false">नियमित / Flexible</option>
+              <option value="true">Pre-Closure (पूर्ण बंद)</option>
+            </select>
+          </div>
+          <div class="form-group"><label>रक्कम (₹)</label><input type="number" id="rep-amt" min="1" step="0.01" required /></div>
+          <div class="form-group"><label>दंड (₹)</label><input type="number" id="rep-pen" value="0" min="0" step="0.01" /></div>
+          <div class="form-group">
+            <label>पद्धत</label>
+            <select id="rep-mode">
+              <option value="Cash">Cash</option>
+              <option value="UPI">UPI</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="RTGS">RTGS</option>
+            </select>
+          </div>
+          <div class="form-group" style="justify-content:flex-end; gap:6px;">
+            <button type="button" id="btn-calc" class="btn btn-secondary btn-sm">व्याज तपासा</button>
+            <button type="submit" class="btn btn-primary">जमा करा</button>
+          </div>
+        </form>
+        <div id="calc-out" class="alert-box alert-success hidden" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">📜 परतफेड नोंदवही</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>पावती</th><th>तारीख</th><th>कर्ज</th><th>एकूण</th><th>मुद्दल</th><th>व्याज</th><th>बाकी मुद्दल</th></tr></thead>
+            <tbody id="rep-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="t-members" class="hidden admin-only">
+      <div class="card">
+        <div class="card-header"><span class="card-title">➕ नवीन सभासद</span></div>
+        <form id="mem-form" class="form-grid">
+          <div class="form-group"><label>Member ID</label><input type="text" id="mem-code" placeholder="NVS001" /></div>
+          <div class="form-group"><label>पूर्ण नाव</label><input type="text" id="mem-name" required /></div>
+          <div class="form-group"><label>मोबाईल</label><input type="tel" id="mem-mob" required /></div>
+          <div class="form-group"><label>गाव</label><input type="text" id="mem-vil" value="बोंबळी खू" required /></div>
+          <div class="form-group"><label>Farmer ID</label><input type="text" id="mem-fid" /></div>
+          <div class="form-group">
+            <label>Role</label>
+            <select id="mem-role">
+              <option value="member">member</option>
+              <option value="chairman">chairman</option>
+              <option value="secretary">secretary</option>
+              <option value="treasurer">treasurer</option>
+            </select>
+          </div>
+          <div class="form-group" style="justify-content:flex-end;"><button class="btn btn-primary" type="submit">जोडा</button></div>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">📋 सभासद यादी</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>नाव</th><th>मोबाईल</th><th>गाव</th><th>Farmer ID</th><th>Role</th></tr></thead>
+            <tbody id="mem-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="t-accounts" class="hidden admin-only">
+      <div class="card">
+        <div class="card-header"><span class="card-title">🔄 Cash ↔ Bank Transfer & Backup</span></div>
+        <form id="trf-form" class="form-grid">
+          <div class="form-group">
+            <label>प्रकार</label>
+            <select id="trf-dir">
+              <option value="CASH_TO_BANK">Cash to Bank</option>
+              <option value="BANK_TO_CASH">Bank to Cash</option>
+            </select>
+          </div>
+          <div class="form-group"><label>तारीख</label><input type="date" id="trf-date" required /></div>
+          <div class="form-group"><label>रक्कम (₹)</label><input type="number" id="trf-amt" min="1" step="0.01" required /></div>
+          <div class="form-group"><label>Ref No</label><input type="text" id="trf-ref" /></div>
+          <div class="form-group" style="justify-content:flex-end;"><button class="btn btn-primary" type="submit">Transfer</button></div>
+        </form>
+        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="btn-backup" class="btn btn-secondary btn-sm">📦 JSON Backup</button>
+          <button id="btn-csv" class="btn btn-secondary btn-sm">⬇ Savings CSV</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📒 Cash / Bank Book</span>
+          <select id="book-sel"><option value="CASH">CASH</option><option value="BANK">BANK</option></select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>तारीख</th><th>तपशील</th><th>जमा</th><th>खर्च</th><th>शिल्लक</th></tr></thead>
+            <tbody id="led-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+    const SUPABASE_URL = "https://idvhxgophbalugpkbovt.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_bUTiyP7SuiM1ei2FQxFalw_rY4QalPP";
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const el = (id) => document.getElementById(id);
+    const r2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+    const inr = (n) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(Number(n || 0));
+    const daysDiff = (a, b) => Math.max(0, Math.floor((new Date(b).setHours(0,0,0,0) - new Date(a).setHours(0,0,0,0)) / 86400000));
+
+    let profile = null, members = [], savings = [], loans = [], reps = [], ledger = [];
+    const today = new Date().toISOString().split("T")[0];
+    ["sav-date","loan-date","disb-date","rep-date","trf-date"].forEach(id => { if (el(id)) el(id).value = today; });
+    el("sav-month").value = today.slice(0, 7);
+
+    function notify(msg, err = false) {
+      const b = el("msg-box");
+      b.textContent = msg;
+      b.className = `alert-box ${err ? "alert-danger" : "alert-success"}`;
+      b.classList.remove("hidden");
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab-btn").forEach(x => x.classList.remove("active"));
+        btn.classList.add("active");
+        ["t-savings","t-loans","t-repay","t-members","t-accounts"].forEach(id => el(id).classList.add("hidden"));
+        el(btn.dataset.tab).classList.remove("hidden");
+      };
+    });
+
+    el("login-form").onsubmit = async (e) => {
+      e.preventDefault();
+      el("login-alert").classList.add("hidden");
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: el("login-email").value.trim(),
+        password: el("login-password").value
+      });
+      if (error) {
+        el("login-alert").textContent = "Login अयशस्वी: " + error.message;
+        el("login-alert").classList.remove("hidden");
+        return;
+      }
+      const { data: mem } = await supabase.from("members").select("*").eq("auth_user_id", data.user.id).single();
+      if (!mem) {
+        el("login-alert").textContent = "Members टेबलमध्ये Profile सापडला नाही.";
+        el("login-alert").classList.remove("hidden");
+        return;
+      }
+      profile = mem;
+      await startApp();
+    };
+
+    el("btn-logout").onclick = async () => {
+      await supabase.auth.signOut();
+      location.reload();
+    };
+
+    const isAdmin = () => ["chairman", "secretary", "treasurer"].includes(profile?.role);
+
+    async function startApp() {
+      el("login-view").classList.add("hidden");
+      el("app-view").classList.remove("hidden");
+      el("btn-logout").classList.remove("hidden");
+      el("user-badge").classList.remove("hidden");
+      el("user-badge").textContent = `${profile.member_code} | ${profile.full_name} (${profile.role})`;
+      document.querySelectorAll(".admin-only").forEach(n => n.classList.toggle("hidden", !isAdmin()));
+      await reloadAll();
+    }
+
+    async function reloadAll() {
+      const admin = isAdmin();
+      const [m, s, l, r] = await Promise.all([
+        supabase.from("members").select("*").order("member_code"),
+        admin ? supabase.from("savings_transactions").select("*, members(member_code,full_name)").order("transaction_date",{ascending:false})
+              : supabase.from("savings_transactions").select("*, members(member_code,full_name)").eq("member_id", profile.id).order("transaction_date",{ascending:false}),
+        admin ? supabase.from("loans").select("*, members(member_code,full_name)").order("created_at",{ascending:false})
+              : supabase.from("loans").select("*, members(member_code,full_name)").eq("member_id", profile.id).order("created_at",{ascending:false}),
+        admin ? supabase.from("loan_repayments").select("*, loans(loan_account_no), members(full_name)").order("payment_date",{ascending:false})
+              : supabase.from("loan_repayments").select("*, loans(loan_account_no), members(full_name)").eq("member_id", profile.id).order("payment_date",{ascending:false})
+      ]);
+      members = m.data || [];
+      savings = s.data || [];
+      loans = l.data || [];
+      reps = r.data || [];
+      if (admin) {
+        const led = await supabase.from("ledger_entries").select("*").order("entry_date").order("created_at");
+        ledger = led.data || [];
+      }
+
+      const opts = (admin ? members : members.filter(x => x.id === profile.id))
+        .map(x => `<option value="${x.id}">${x.member_code} - ${x.full_name}</option>`).join("");
+      el("sav-mem").innerHTML = opts;
+      el("loan-mem").innerHTML = opts;
+
+      el("disb-loan").innerHTML = loans.filter(x => x.status === "Pending_Disbursement")
+        .map(x => `<option value="${x.id}">${x.loan_account_no} - ${x.members?.full_name || ""} (${inr(x.approved_amount || x.requested_amount)})</option>`).join("") || `<option value="">नाही</option>`;
+
+      el("rep-loan").innerHTML = loans.filter(x => x.status === "Active")
+        .map(x => `<option value="${x.id}">${x.loan_account_no} - ${x.members?.full_name || ""} (बाकी: ${inr(x.outstanding_principal)})</option>`).join("") || `<option value="">नाही</option>`;
+
+      el("kpi-savings").textContent = inr(savings.reduce((a, b) => a + Number(b.amount || 0), 0));
+      el("kpi-loans").textContent = inr(loans.filter(x => x.status === "Active").reduce((a, b) => a + Number(b.outstanding_principal || 0), 0));
+      const paidIds = new Set(savings.filter(x => x.for_month === el("sav-month").value).map(x => x.member_id));
+      el("kpi-pending").textContent = members.filter(x => x.is_active && !paidIds.has(x.id)).length;
+
+      const calcBook = (bk) => {
+        let bal = 0;
+        ledger.filter(x => x.book_type === bk).forEach(x => bal = r2(x.entry_type === "RECEIPT" ? bal + Number(x.amount) : bal - Number(x.amount)));
+        return bal;
+      };
+      el("kpi-cashbank").textContent = `Cash ${inr(calcBook("CASH"))} | Bank ${inr(calcBook("BANK"))}`;
+
+      el("sav-tbody").innerHTML = savings.map(x => `<tr><td>${x.receipt_no}</td><td>${x.transaction_date}</td><td>${x.for_month}</td><td>${x.members?.member_code || ""} ${x.members?.full_name || ""}</td><td>${x.payment_mode} ${x.utr_or_ref ? `(${x.utr_or_ref})` : ""}</td><td><strong>${inr(x.amount)}</strong></td></tr>`).join("");
+      el("mem-tbody").innerHTML = members.map(x => `<tr><td><strong>${x.member_code}</strong></td><td>${x.full_name}</td><td>${x.mobile}</td><td>${x.village}</td><td>${x.farmer_id || "-"}</td><td>${x.role}</td></tr>`).join("");
+
+      el("loan-tbody").innerHTML = loans.map(x => {
+        let act = "";
+        if (admin && x.status === "Pending_Chairman") act = `<button class="btn btn-primary btn-sm" onclick="actLoan('chairman','${x.id}')">Chairman Approve</button>`;
+        if (admin && x.status === "Pending_Secretary") act = `<button class="btn btn-primary btn-sm" onclick="actLoan('secretary','${x.id}')">Secretary Approve</button>`;
+        return `<tr><td><strong>${x.loan_account_no}</strong></td><td>${x.members?.full_name || ""}</td><td>${inr(x.approved_amount || x.requested_amount)} @ ${x.interest_rate_monthly}%</td><td><strong>${inr(x.outstanding_principal)}</strong></td><td><span class="badge ${x.status === "Active" ? "badge-success" : "badge-danger"}">${x.status}</span></td><td class="admin-only">${act}</td></tr>`;
+      }).join("");
+
+      el("rep-tbody").innerHTML = reps.map(x => `<tr><td>${x.receipt_no}</td><td>${x.payment_date}</td><td>${x.loans?.loan_account_no || ""}</td><td><strong>${inr(x.total_paid)}</strong></td><td>${inr(x.principal_paid)}</td><td>${inr(x.interest_paid)}</td><td><strong>${inr(x.balance_principal_after)}</strong></td></tr>`).join("");
+
+      if (admin) {
+        let bal = 0;
+        const rows = ledger.filter(x => x.book_type === el("book-sel").value).map(x => {
+          bal = r2(x.entry_type === "RECEIPT" ? bal + Number(x.amount) : bal - Number(x.amount));
+          return `<tr><td>${x.entry_date}</td><td>${x.description}</td><td>${x.entry_type === "RECEIPT" ? inr(x.amount) : "-"}</td><td>${x.entry_type === "PAYMENT" ? inr(x.amount) : "-"}</td><td><strong>${inr(bal)}</strong></td></tr>`;
+        });
+        el("led-tbody").innerHTML = rows.join("");
+      }
+    }
+
+    el("book-sel").onchange = reloadAll;
+
+    el("sav-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const recNo = "SAV-" + Date.now().toString().slice(-6);
+      const amt = r2(el("sav-amt").value);
+      const mode = el("sav-mode").value;
+      const { error } = await supabase.from("savings_transactions").insert([{
+        receipt_no: recNo, member_id: el("sav-mem").value, transaction_date: el("sav-date").value,
+        for_month: el("sav-month").value, amount: amt, payment_mode: mode,
+        utr_or_ref: el("sav-ref").value || null, recorded_by: profile.id
+      }]);
+      if (error) return notify(error.message, true);
+      await supabase.from("ledger_entries").insert([{
+        entry_date: el("sav-date").value, book_type: mode === "Cash" ? "CASH" : "BANK",
+        entry_type: "RECEIPT", category: "Savings", amount: amt,
+        reference_no: el("sav-ref").value || recNo, description: `बचत जमा (${recNo})`, recorded_by: profile.id
+      }]);
+      notify("बचत जमा झाली! पावती: " + recNo);
+      el("sav-ref").value = "";
+      await reloadAll();
+    };
+
+    el("mem-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const nextCode = el("mem-code").value.trim() || ("NVS" + String(members.length + 1).padStart(3, "0"));
+      const { error } = await supabase.from("members").insert([{
+        member_code: nextCode, full_name: el("mem-name").value.trim(), mobile: el("mem-mob").value.trim(),
+        village: el("mem-vil").value.trim(), farmer_id: el("mem-fid").value.trim() || null, role: el("mem-role").value
+      }]);
+      if (error) return notify(error.message, true);
+      notify("सभासद जोडला: " + nextCode);
+      el("mem-form").reset(); el("mem-vil").value = "बोंबळी खू";
+      await reloadAll();
+    };
+
+    el("loan-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const acc = "LN-" + new Date().getFullYear() + "-" + String(loans.length + 1).padStart(3, "0");
+      const amt = r2(el("loan-amt").value);
+      const { error } = await supabase.from("loans").insert([{
+        loan_account_no: acc, member_id: el("loan-mem").value, requested_amount: amt, approved_amount: amt,
+        interest_rate_monthly: Number(el("loan-rate").value), interest_method: el("loan-method").value,
+        tenure_months: Number(el("loan-tenure").value), application_date: el("loan-date").value, status: "Pending_Chairman"
+      }]);
+      if (error) return notify(error.message, true);
+      notify("कर्ज अर्ज नोंदवला: " + acc);
+      await reloadAll();
+    };
+
+    window.actLoan = async (step, id) => {
+      const upd = step === "chairman"
+        ? { status: "Pending_Secretary", chairman_approved_by: profile.id, chairman_approved_at: new Date().toISOString() }
+        : { status: "Pending_Disbursement", secretary_approved_by: profile.id, secretary_approved_at: new Date().toISOString() };
+      const { error } = await supabase.from("loans").update(upd).eq("id", id);
+      if (error) return notify(error.message, true);
+      notify("मंजुरी नोंदवली गेली.");
+      await reloadAll();
+    };
+
+    el("disb-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const loan = loans.find(x => x.id === el("disb-loan").value);
+      if (!loan || loan.status !== "Pending_Disbursement") return notify("मंजुरीशिवाय वितरण होणार नाही.", true);
+      const amt = r2(loan.approved_amount || loan.requested_amount);
+      const mode = el("disb-mode").value;
+      const dDate = el("disb-date").value;
+      const { error } = await supabase.from("loans").update({
+        status: "Active", disbursed_by: profile.id, disbursement_date: dDate,
+        disbursement_mode: mode, disbursement_ref: el("disb-ref").value || null,
+        outstanding_principal: amt, last_interest_calc_date: dDate
+      }).eq("id", loan.id);
+      if (error) return notify(error.message, true);
+      await supabase.from("ledger_entries").insert([{
+        entry_date: dDate, book_type: mode === "Cash" ? "CASH" : "BANK",
+        entry_type: "PAYMENT", category: "Loan_Disbursement", amount: amt,
+        reference_no: el("disb-ref").value || loan.loan_account_no, description: `कर्ज वितरण (${loan.loan_account_no})`, recorded_by: profile.id
+      }]);
+      notify("कर्ज वितरित केले गेले.");
+      el("disb-ref").value = "";
+      await reloadAll();
+    };
+
+    const getInterest = (loan, payDate) => {
+      const days = daysDiff(loan.last_interest_calc_date || loan.disbursement_date || loan.application_date, payDate);
+      const p = Number(loan.outstanding_principal || 0);
+      const mRate = Number(loan.interest_rate_monthly || 0);
+      if (loan.interest_method === "Daily Reducing") return r2((p * (mRate * 12) * days) / (365 * 100));
+      return r2(((p * mRate) / 100) * (days / 30));
+    };
+
+    el("btn-calc").onclick = () => {
+      const loan = loans.find(x => x.id === el("rep-loan").value);
+      if (!loan) return;
+      const intr = getInterest(loan, el("rep-date").value);
+      const pen = r2(el("rep-pen").value || 0);
+      const isPre = el("rep-pre").value === "true";
+      const total = isPre ? r2(Number(loan.outstanding_principal) + intr + pen) : r2(intr);
+      el("rep-amt").value = total;
+      el("calc-out").textContent = `लागू व्याज: ${inr(intr)} | बाकी मुद्दल: ${inr(loan.outstanding_principal)} | ${isPre ? "Pre-Closure एकूण देय: " + inr(total) : "सजेस्टेड हप्ता/व्याज: " + inr(total)}`;
+      el("calc-out").classList.remove("hidden");
+    };
+
+    el("rep-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const loan = loans.find(x => x.id === el("rep-loan").value);
+      if (!loan) return;
+      const pDate = el("rep-date").value;
+      const paid = r2(el("rep-amt").value);
+      const pen = r2(el("rep-pen").value || 0);
+      const isPre = el("rep-pre").value === "true";
+      const intrDue = getInterest(loan, pDate);
+
+      let intrPaid = 0, prinPaid = 0;
+      if (isPre) {
+        intrPaid = intrDue;
+        prinPaid = r2(loan.outstanding_principal);
+      } else {
+        const rem = Math.max(0, r2(paid - pen));
+        intrPaid = Math.min(rem, intrDue);
+        prinPaid = Math.min(r2(loan.outstanding_principal), r2(rem - intrPaid));
+      }
+      const newBal = r2(Math.max(0, Number(loan.outstanding_principal) - prinPaid));
+      const recNo = "LRP-" + Date.now().toString().slice(-6);
+      const mode = el("rep-mode").value;
+
+      const { error } = await supabase.from("loan_repayments").insert([{
+        receipt_no: recNo, loan_id: loan.id, member_id: loan.member_id, payment_date: pDate,
+        total_paid: paid, principal_paid: prinPaid, interest_paid: intrPaid, penalty_paid: pen,
+        balance_principal_after: newBal, is_preclosure: isPre, payment_mode: mode, recorded_by: profile.id
+      }]);
+      if (error) return notify(error.message, true);
+
+      await supabase.from("loans").update({
+        outstanding_principal: newBal, last_interest_calc_date: pDate,
+        status: (isPre || newBal <= 0.01) ? (isPre ? "Pre_Closed" : "Closed") : "Active"
+      }).eq("id", loan.id);
+
+      await supabase.from("ledger_entries").insert([{
+        entry_date: pDate, book_type: mode === "Cash" ? "CASH" : "BANK",
+        entry_type: "RECEIPT", category: "Loan_Repayment", amount: paid,
+        reference_no: recNo, description: `कर्ज परतफेड (${loan.loan_account_no}) मुद्दल ${inr(prinPaid)}, व्याज ${inr(intrPaid)}`, recorded_by: profile.id
+      }]);
+
+      notify(`परतफेड नोंदवली! मुद्दल: ${inr(prinPaid)}, व्याज: ${inr(intrPaid)}`);
+      await reloadAll();
+    };
+
+    el("trf-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const amt = r2(el("trf-amt").value);
+      const dDate = el("trf-date").value;
+      const ref = el("trf-ref").value || null;
+      const c2b = el("trf-dir").value === "CASH_TO_BANK";
+      const { error } = await supabase.from("ledger_entries").insert([
+        { entry_date: dDate, book_type: c2b ? "CASH" : "BANK", entry_type: "PAYMENT", category: "Contra_Transfer", amount: amt, reference_no: ref, description: el("trf-dir").value, recorded_by: profile.id },
+        { entry_date: dDate, book_type: c2b ? "BANK" : "CASH", entry_type: "RECEIPT", category: "Contra_Transfer", amount: amt, reference_no: ref, description: el("trf-dir").value, recorded_by: profile.id }
+      ]);
+      if (error) return notify(error.message, true);
+      notify("Transfer पूर्ण झाले.");
+      await reloadAll();
+    };
+
+    el("btn-backup").onclick = () => {
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), members, savings, loans, reps, ledger }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `navchaitanya-backup-${today}.json`;
+      a.click();
+    };
+
+    el("btn-csv").onclick = () => {
+      if (!savings.length) return notify("डेटा नाही.", true);
+      const csv = ["receipt_no,transaction_date,for_month,amount,payment_mode", ...savings.map(x => `${x.receipt_no},${x.transaction_date},${x.for_month},${x.amount},${x.payment_mode}`)].join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = `navchaitanya-savings-${today}.csv`;
+      a.click();
+    };
+
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      const { data: mem } = await supabase.from("members").select("*").eq("auth_user_id", user.id).single();
+      if (mem) { profile = mem; await startApp(); }
+    }
+  </script>
+</body>
+</html>
