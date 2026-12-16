@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Navchaitanya Farmer Group Management Software</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --card: #ffffff;
+      --primary: #1b5e20;
+      --primary-dark: #0f3d13;
+      --accent: #2e7d32;
+      --text: #1c241e;
+      --muted: #5c6b60;
+      --border: #dce5de;
+      --danger: #b71c1c;
+      --warn: #e65100;
+      --ok: #1b5e20;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.45; }
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff; padding: 14px 20px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 10px;
+      position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    header h1 { font-size: 1.15rem; font-weight: 700; }
+    header small { display: block; opacity: 0.85; font-size: 0.78rem; }
+    .btn {
+      border: none; border-radius: 8px; padding: 8px 14px; font-weight: 600;
+      cursor: pointer; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-outline { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.45); }
+    .btn-dark { background: #263229; color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; border-radius: 6px; }
+    .btn-warn { background: var(--warn); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+
+    .container { max-width: 1240px; margin: 18px auto; padding: 0 14px 50px; }
+    .auth-box {
+      max-width: 420px; margin: 48px auto; background: var(--card);
+      padding: 26px; border-radius: 14px; border: 1px solid var(--border);
+      box-shadow: 0 6px 24px rgba(0,0,0,0.06);
+    }
+    .auth-box h2 { margin-bottom: 6px; color: var(--primary-dark); }
+    .auth-box p { color: var(--muted); font-size: 0.88rem; margin-bottom: 16px; }
+    .mode-switch { display: flex; gap: 8px; margin-bottom: 16px; }
+    .mode-btn {
+      flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: #f4f7f5; font-weight: 600; font-size: 0.85rem; cursor: pointer;
+    }
+    .mode-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; color: #2b382e; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 9px 11px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 0.92rem; background: #fff;
+    }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tab {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 14px; border-radius: 9px; font-weight: 600; font-size: 0.86rem; cursor: pointer;
+    }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+    }
+    .kpi .label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    .kpi .val { font-size: 1.35rem; font-weight: 800; color: var(--primary-dark); margin-top: 4px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h3 { font-size: 1rem; margin-bottom: 12px; color: var(--primary-dark); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #eef4ef; font-weight: 700; color: #1f3323; }
+    .table-wrap { overflow-x: auto; }
+
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 0.74rem; font-weight: 700;
+    }
+    .b-ok { background: #e8f5e9; color: var(--ok); }
+    .b-warn { background: #fff3e0; color: var(--warn); }
+    .b-bad { background: #ffebee; color: var(--danger); }
+
+    .toast {
+      position: fixed; bottom: 18px; right: 18px; background: #1c241e; color: #fff;
+      padding: 11px 16px; border-radius: 10px; font-size: 0.86rem; z-index: 50;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2); display: none;
+    }
+    .hidden { display: none !important; }
+
+    @media print {
+      header, .tabs, .no-print { display: none !important; }
+      body { background: #fff; }
+      .card { border: none; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Navchaitanya Farmer Group Management</h1>
+      <small>Co-operative Savings, 3-Step Loan Approval, Ledger & Audit Suite</small>
+    </div>
+    <div id="userControls" class="hidden" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <span id="userEmailLabel" style="font-size:0.82rem;opacity:0.9;"></span>
+      <button id="exportBtn" class="btn btn-outline btn-sm" onclick="exportAuditCSV()">Export CSV</button>
+      <button class="btn btn-outline btn-sm" onclick="window.print()">Print</button>
+      <button class="btn btn-outline btn-sm" onclick="signOut()">Logout</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Login View -->
+    <div id="authView" class="auth-box">
+      <h2>Login</h2>
+      <p>Choose Admin Login for full management or Member Login to view your passbook.</p>
+
+      <div class="mode-switch">
+        <button type="button" id="modeAdminBtn" class="mode-btn active" onclick="setLoginMode('admin')">Admin Login</button>
+        <button type="button" id="modeMemberBtn" class="mode-btn" onclick="setLoginMode('member')">Member Login</button>
+      </div>
+
+      <form id="adminLoginForm" onsubmit="handleLogin(event)">
+        <div class="field">
+          <label>Admin Email</label>
+          <input id="loginEmail" type="email" value="navchaitanya.farmergroup@gmail.com" required />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input id="loginPassword" type="password" placeholder="Enter password" required />
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;" type="submit">Admin Sign In</button>
+      </form>
+
+      <form id="memberLoginForm" class="hidden" onsubmit="handleMemberLogin(event)">
+        <div class="field">
+          <label>Member No.</label>
+          <input id="memberLoginNo" placeholder="NCF-001" required />
+        </div>
+        <div class="field">
+          <label>4-Digit PIN</label>
+          <input id="memberLoginPin" type="password" maxlength="8" placeholder="Default: 1234" required />
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;" type="submit">View My Passbook</button>
+      </form>
+    </div>
+
+    <!-- Member Read-Only View -->
+    <div id="memberPortalView" class="hidden">
+      <div class="card">
+        <h3 id="mpTitle">Member Passbook</h3>
+        <div id="mpMeta" style="font-size:0.86rem;color:var(--muted);margin-bottom:10px;"></div>
+        <div id="mpSummary" style="font-weight:700;margin-bottom:14px;"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Ref / Receipt</th><th>Details</th><th>Savings / Credit</th><th>Loan / Debit</th></tr></thead>
+            <tbody id="mpBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin App View -->
+    <div id="appView" class="hidden">
+      <div class="tabs no-print">
+        <button class="tab active" data-tab="dashboard" onclick="switchTab('dashboard')">Dashboard</button>
+        <button class="tab" data-tab="members" onclick="switchTab('members')">Members</button>
+        <button class="tab" data-tab="savings" onclick="switchTab('savings')">Monthly Savings</button>
+        <button class="tab" data-tab="loans" onclick="switchTab('loans')">Loans & Approvals</button>
+        <button class="tab" data-tab="repayments" onclick="switchTab('repayments')">Repayments</button>
+        <button class="tab" data-tab="ledger" onclick="switchTab('ledger')">Cash & Bank Ledger</button>
+        <button class="tab" data-tab="passbook" onclick="switchTab('passbook')">Passbook & Defaulters</button>
+      </div>
+
+      <!-- Dashboard -->
+      <section id="tab-dashboard">
+        <div class="kpis">
+          <div class="kpi"><div class="label">Active Members</div><div class="val" id="kpiMembers">0</div></div>
+          <div class="kpi"><div class="label">Total Savings Collected</div><div class="val" id="kpiSavings">₹0</div></div>
+          <div class="kpi"><div class="label">Loan Principal Disbursed</div><div class="val" id="kpiLoanDisbursed">₹0</div></div>
+          <div class="kpi"><div class="label">Principal Repaid</div><div class="val" id="kpiPrincipalRepaid">₹0</div></div>
+          <div class="kpi"><div class="label">Interest Collected</div><div class="val" id="kpiInterestRepaid">₹0</div></div>
+          <div class="kpi"><div class="label">Net Cash + Bank Balance</div><div class="val" id="kpiNetBalance">₹0</div></div>
+        </div>
+        <div class="card">
+          <h3>Recent Ledger Entries</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Date</th><th>Voucher</th><th>Type</th><th>Account</th><th>Category</th><th>Amount</th><th>Notes</th></tr>
+              </thead>
+              <tbody id="dashLedgerBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Members -->
+      <section id="tab-members" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Add New Member</h3>
+            <form onsubmit="addMember(event)">
+              <div class="field"><label>Member No.</label><input id="mNo" placeholder="NCF-001" required /></div>
+              <div class="field"><label>Full Name</label><input id="mName" placeholder="Farmer Full Name" required /></div>
+              <div class="field"><label>Mobile Number</label><input id="mPhone" placeholder="98XXXXXXXX" /></div>
+              <div class="field"><label>Village</label><input id="mVillage" placeholder="Village name" /></div>
+              <div class="field"><label>Standard Monthly Saving (₹)</label><input id="mSaving" type="number" step="0.01" min="0" value="500" required /></div>
+              <div class="field"><label>Member Portal PIN</label><input id="mPin" type="text" maxlength="8" value="1234" required /></div>
+              <button class="btn btn-primary" type="submit">Save Member</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3>Members Directory</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>No.</th><th>Name</th><th>Village</th><th>Monthly</th><th>PIN</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody id="membersBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Savings -->
+      <section id="tab-savings" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Record Monthly Saving</h3>
+            <form onsubmit="addSavings(event)">
+              <div class="field"><label>Member</label><select id="sMember" required></select></div>
+              <div class="field"><label>Receipt No.</label><input id="sReceipt" placeholder="SAV-101" required /></div>
+              <div class="field"><label>Month For (YYYY-MM)</label><input id="sMonth" type="month" required /></div>
+              <div class="field"><label>Date</label><input id="sDate" type="date" required /></div>
+              <div class="field"><label>Amount (₹)</label><input id="sAmount" type="number" step="0.01" min="1" required /></div>
+              <div class="field">
+                <label>Mode</label>
+                <select id="sMode"><option>Cash</option><option>Bank</option><option>UPI</option></select>
+              </div>
+              <div class="field"><label>Remarks</label><input id="sNotes" placeholder="Optional note" /></div>
+              <button class="btn btn-primary" type="submit">Save Deposit</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3>Savings Transactions</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Date</th><th>Receipt</th><th>Member</th><th>Month</th><th>Amount</th><th>Share</th></tr></thead>
+                <tbody id="savingsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Loans -->
+      <section id="tab-loans" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Create Loan Application</h3>
+            <form onsubmit="createLoan(event)">
+              <div class="field"><label>Loan No.</label><input id="lNo" placeholder="LN-2026-01" required /></div>
+              <div class="field"><label>Member</label><select id="lMember" required></select></div>
+              <div class="field"><label>Principal Amount (₹)</label><input id="lPrincipal" type="number" step="0.01" min="100" required /></div>
+              <div class="field"><label>Monthly Interest Rate (%)</label><input id="lRate" type="number" step="0.05" min="0" value="1.0" required /></div>
+              <div class="field"><label>Tenure (Months)</label><input id="lTenure" type="number" min="1" value="12" required /></div>
+              <div class="field"><label>Purpose</label><input id="lPurpose" placeholder="Crop / Drip / Equipment" /></div>
+              <button class="btn btn-primary" type="submit">Submit Loan Request</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3>3-Step Committee Approval & Disbursement</h3>
+            <p style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">
+              Requires Chairman, Secretary, and Treasurer approval before Disbursement.
+            </p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Loan</th><th>Member</th><th>Principal</th><th>Committee</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="loansBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Repayments -->
+      <section id="tab-repayments" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Record Loan Repayment</h3>
+            <form onsubmit="addRepayment(event)">
+              <div class="field"><label>Active / Disbursed Loan</label><select id="rLoan" onchange="suggestInterest()" required></select></div>
+              <div class="field"><label>Receipt No.</label><input id="rReceipt" placeholder="REP-101" required /></div>
+              <div class="field"><label>Payment Date</label><input id="rDate" type="date" required /></div>
+              <div class="field"><label>Principal Paid (₹)</label><input id="rPrincipal" type="number" step="0.01" min="0" value="0" required /></div>
+              <div class="field"><label>Interest Paid (₹)</label><input id="rInterest" type="number" step="0.01" min="0" value="0" required /></div>
+              <div class="field">
+                <label>Mode</label>
+                <select id="rMode"><option>Cash</option><option>Bank</option><option>UPI</option></select>
+              </div>
+              <div class="field"><label>Notes</label><input id="rNotes" placeholder="Optional note" /></div>
+              <button class="btn btn-primary" type="submit">Save Repayment</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3>Repayment History</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Date</th><th>Receipt</th><th>Loan</th><th>Principal</th><th>Interest</th><th>Share</th></tr></thead>
+                <tbody id="repaymentsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Ledger -->
+      <section id="tab-ledger" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Add Cash / Bank Voucher</h3>
+            <form onsubmit="addLedgerEntry(event)">
+              <div class="field"><label>Voucher No.</label><input id="lgVoucher" placeholder="VCH-001" required /></div>
+              <div class="field"><label>Date</label><input id="lgDate" type="date" required /></div>
+              <div class="field">
+                <label>Entry Type</label>
+                <select id="lgType"><option value="Receipt">Receipt (+)</option><option value="Payment">Payment (-)</option></select>
+              </div>
+              <div class="field">
+                <label>Account</label>
+                <select id="lgAccount"><option>Cash</option><option>Bank</option></select>
+              </div>
+              <div class="field">
+                <label>Category</label>
+                <select id="lgCategory">
+                  <option>Expense</option><option>Savings</option><option>Loan Disbursed</option>
+                  <option>Loan Principal</option><option>Loan Interest</option><option>Other</option>
+                </select>
+              </div>
+              <div class="field"><label>Amount (₹)</label><input id="lgAmount" type="number" step="0.01" min="1" required /></div>
+              <div class="field"><label>Description</label><input id="lgDesc" placeholder="Voucher details" /></div>
+              <button class="btn btn-primary" type="submit">Post Voucher</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3>Full Ledger</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Date</th><th>Voucher</th><th>Type</th><th>Account</th><th>Category</th><th>Amount</th></tr></thead>
+                <tbody id="ledgerBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Passbook & Defaulters -->
+      <section id="tab-passbook" class="hidden">
+        <div class="card">
+          <h3>Digital Member Passbook</h3>
+          <div class="field" style="max-width:340px;">
+            <label>Select Member</label>
+            <select id="pbMember" onchange="renderPassbook()"></select>
+          </div>
+          <div id="passbookSummary" style="margin-bottom:12px;font-weight:600;"></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Ref / Receipt</th><th>Details</th><th>Savings / Credit</th><th>Loan / Debit</th></tr></thead>
+              <tbody id="passbookBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Loan Balance & Overdue / Defaulter Tracker</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Loan No.</th><th>Member</th><th>Principal</th><th>Principal Paid</th><th>Interest Paid</th><th>Balance Principal</th><th>Status</th></tr></thead>
+              <tbody id="defaultersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const SUPABASE_URL = "https://fdcccluasuokvypeqlgf.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_1Swb2TZKjQOJseyc0ss96A_LaTF7y_S";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let state = {
+      members: [],
+      savings: [],
+      loans: [],
+      repayments: [],
+      ledger: []
+    };
+
+    const fmtINR = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function showToast(msg, isErr = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.background = isErr ? "#b71c1c" : "#1b5e20";
+      el.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 3400);
+    }
+
+    function setLoginMode(mode) {
+      const isMember = mode === "member";
+      document.getElementById("modeAdminBtn").classList.toggle("active", !isMember);
+      document.getElementById("modeMemberBtn").classList.toggle("active", isMember);
+      document.getElementById("adminLoginForm").classList.toggle("hidden", isMember);
+      document.getElementById("memberLoginForm").classList.toggle("hidden", !isMember);
+    }
+
+    function setDefaultDates() {
+      const today = new Date().toISOString().slice(0, 10);
+      const month = today.slice(0, 7);
+      ["sDate", "rDate", "lgDate"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && !el.value) el.value = today;
+      });
+      const mEl = document.getElementById("sMonth");
+      if (mEl && !mEl.value) mEl.value = month;
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return showToast(error.message, true);
+      sessionStorage.removeItem("ncf_member_session");
+      showToast("Logged in successfully");
+      initSession();
+    }
+
+    async function handleMemberLogin(e) {
+      e.preventDefault();
+      const member_no = document.getElementById("memberLoginNo").value.trim();
+      const pin = document.getElementById("memberLoginPin").value.trim();
+      const { data, error } = await sb.rpc("get_member_passbook", {
+        p_member_no: member_no,
+        p_pin: pin
+      });
+      if (error) return showToast(error.message, true);
+      if (!data || !data.ok) return showToast((data && data.error) || "Invalid login", true);
+
+      sessionStorage.setItem("ncf_member_session", JSON.stringify(data));
+      renderMemberPortal(data);
+      showToast("Member passbook loaded");
+    }
+
+    function renderMemberPortal(data) {
+      document.getElementById("authView").classList.add("hidden");
+      document.getElementById("appView").classList.add("hidden");
+      document.getElementById("memberPortalView").classList.remove("hidden");
+      document.getElementById("userControls").classList.remove("hidden");
+      document.getElementById("exportBtn").classList.add("hidden");
+
+      const m = data.member;
+      document.getElementById("userEmailLabel").textContent = `${m.member_no} (Member Read-Only)`;
+      document.getElementById("mpTitle").textContent = `${m.member_no} — ${m.full_name}`;
+      document.getElementById("mpMeta").textContent = `Village: ${m.village || "-"} | Mobile: ${m.phone || "-"} | Monthly Saving: ${fmtINR(m.monthly_saving)}`;
+
+      const savList = data.savings || [];
+      const loanList = data.loans || [];
+      const repList = data.repayments || [];
+
+      const totalSav = savList.reduce((s, x) => s + Number(x.amount || 0), 0);
+      const totalLoan = loanList.filter(l => ["Disbursed", "Closed"].includes(l.status)).reduce((s, x) => s + Number(x.principal_amount || 0), 0);
+      const totalRep = repList.reduce((s, x) => s + Number(x.principal_paid || 0), 0);
+      const totalInt = repList.reduce((s, x) => s + Number(x.interest_paid || 0), 0);
+
+      document.getElementById("mpSummary").textContent =
+        `Total Savings: ${fmtINR(totalSav)} | Loan Disbursed: ${fmtINR(totalLoan)} | Principal Paid: ${fmtINR(totalRep)} | Interest Paid: ${fmtINR(totalInt)} | Net Loan Due: ${fmtINR(Math.max(0, totalLoan - totalRep))}`;
+
+      const entries = [];
+      savList.forEach(s => entries.push({ date: s.txn_date, ref: s.receipt_no, desc: `Savings (${s.month_for})`, cr: Number(s.amount), dr: 0 }));
+      loanList.filter(l => ["Disbursed", "Closed"].includes(l.status)).forEach(l => entries.push({ date: l.disbursed_date || String(l.created_at || "").slice(0, 10), ref: l.loan_no, desc: `Loan Disbursed (${l.purpose || "General"})`, cr: 0, dr: Number(l.principal_amount) }));
+      repList.forEach(r => entries.push({ date: r.payment_date, ref: r.receipt_no, desc: `Repayment (Prin ${fmtINR(r.principal_paid)} + Int ${fmtINR(r.interest_paid)})`, cr: Number(r.principal_paid), dr: 0 }));
+      entries.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+
+      document.getElementById("mpBody").innerHTML = entries.map(e => `
+        <tr>
+          <td>${e.date}</td>
+          <td>${e.ref}</td>
+          <td>${e.desc}</td>
+          <td>${e.cr ? fmtINR(e.cr) : "-"}</td>
+          <td>${e.dr ? fmtINR(e.dr) : "-"}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="5">No passbook entries yet.</td></tr>`;
+    }
+
+    async function signOut() {
+      sessionStorage.removeItem("ncf_member_session");
+      await sb.auth.signOut();
+      location.reload();
+    }
+
+    async function initSession() {
+      const savedMember = sessionStorage.getItem("ncf_member_session");
+      if (savedMember) {
+        try {
+          return renderMemberPortal(JSON.parse(savedMember));
+        } catch (_) {
+          sessionStorage.removeItem("ncf_member_session");
+        }
+      }
+
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) {
+        document.getElementById("authView").classList.remove("hidden");
+        document.getElementById("appView").classList.add("hidden");
+        document.getElementById("memberPortalView").classList.add("hidden");
+        document.getElementById("userControls").classList.add("hidden");
+        return;
+      }
+      document.getElementById("authView").classList.add("hidden");
+      document.getElementById("memberPortalView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+      document.getElementById("userControls").classList.remove("hidden");
+      document.getElementById("exportBtn").classList.remove("hidden");
+      document.getElementById("userEmailLabel").textContent = session.user.email;
+      setDefaultDates();
+      await loadAllData();
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tabName));
+      document.querySelectorAll("section[id^='tab-']").forEach(sec => sec.classList.add("hidden"));
+      document.getElementById("tab-" + tabName).classList.remove("hidden");
+      if (tabName === "passbook") renderPassbook();
+    }
+
+    async function loadAllData() {
+      const [mRes, sRes, lRes, rRes, lgRes] = await Promise.all([
+        sb.from("members").select("*").order("member_no", { ascending: true }),
+        sb.from("savings_transactions").select("*").order("txn_date", { ascending: false }),
+        sb.from("loans").select("*").order("created_at", { ascending: false }),
+        sb.from("loan_repayments").select("*").order("payment_date", { ascending: false }),
+        sb.from("ledger_entries").select("*").order("entry_date", { ascending: false })
+      ]);
+
+      const firstErr = mRes.error || sRes.error || lRes.error || rRes.error || lgRes.error;
+      if (firstErr) {
+        showToast("DB Error: " + firstErr.message, true);
+        return;
+      }
+
+      state.members = mRes.data || [];
+      state.savings = sRes.data || [];
+      state.loans = lRes.data || [];
+      state.repayments = rRes.data || [];
+      state.ledger = lgRes.data || [];
+
+      populateDropdowns();
+      renderAll();
+    }
+
+    function memberName(id) {
+      const m = state.members.find(x => x.id === id);
+      return m ? `${m.member_no} - ${m.full_name}` : "Unknown";
+    }
+
+    function loanLabel(id) {
+      const l = state.loans.find(x => x.id === id);
+      return l ? `${l.loan_no} (${memberName(l.member_id)})` : "Loan";
+    }
+
+    function populateDropdowns() {
+      const activeMembers = state.members.filter(m => m.status === "Active");
+      const mOpts = activeMembers.map(m => `<option value="${m.id}">${m.member_no} — ${m.full_name}</option>`).join("");
+      document.getElementById("sMember").innerHTML = mOpts || `<option value="">No active members</option>`;
+      document.getElementById("lMember").innerHTML = mOpts || `<option value="">No active members</option>`;
+
+      const allMOpts = state.members.map(m => `<option value="${m.id}">${m.member_no} — ${m.full_name}</option>`).join("");
+      const pbSel = document.getElementById("pbMember");
+      const prevPb = pbSel.value;
+      pbSel.innerHTML = allMOpts || `<option value="">No members</option>`;
+      if (prevPb) pbSel.value = prevPb;
+
+      const activeLoans = state.loans.filter(l => ["Disbursed", "Approved"].includes(l.status));
+      document.getElementById("rLoan").innerHTML = activeLoans.length
+        ? activeLoans.map(l => `<option value="${l.id}">${l.loan_no} — ${memberName(l.member_id)} (${fmtINR(l.principal_amount)})</option>`).join("")
+        : `<option value="">No active loans</option>`;
+      suggestInterest();
+    }
+
+    function suggestInterest() {
+      const loanId = document.getElementById("rLoan").value;
+      const loan = state.loans.find(l => l.id === loanId);
+      if (!loan) return;
+      const paidPrincipal = state.repayments
+        .filter(r => r.loan_id === loan.id)
+        .reduce((sum, r) => sum + Number(r.principal_paid || 0), 0);
+      const balancePrincipal = Math.max(0, Number(loan.principal_amount) - paidPrincipal);
+      const estInterest = +(balancePrincipal * (Number(loan.interest_rate_monthly || 0) / 100)).toFixed(2);
+      document.getElementById("rInterest").value = estInterest;
+    }
+
+    function renderAll() {
+      const activeCount = state.members.filter(m => m.status === "Active").length;
+      const totalSavings = state.savings.reduce((s, x) => s + Number(x.amount || 0), 0);
+      const disbursedLoans = state.loans.filter(l => ["Disbursed", "Closed"].includes(l.status));
+      const totalDisbursed = disbursedLoans.reduce((s, x) => s + Number(x.principal_amount || 0), 0);
+      const totalPrinPaid = state.repayments.reduce((s, x) => s + Number(x.principal_paid || 0), 0);
+      const totalIntPaid = state.repayments.reduce((s, x) => s + Number(x.interest_paid || 0), 0);
+      const netLedger = state.ledger.reduce((s, x) => s + (x.entry_type === "Receipt" ? Number(x.amount) : -Number(x.amount)), 0);
+
+      document.getElementById("kpiMembers").textContent = activeCount;
+      document.getElementById("kpiSavings").textContent = fmtINR(totalSavings);
+      document.getElementById("kpiLoanDisbursed").textContent = fmtINR(totalDisbursed);
+      document.getElementById("kpiPrincipalRepaid").textContent = fmtINR(totalPrinPaid);
+      document.getElementById("kpiInterestRepaid").textContent = fmtINR(totalIntPaid);
+      document.getElementById("kpiNetBalance").textContent = fmtINR(netLedger);
+
+      document.getElementById("dashLedgerBody").innerHTML = state.ledger.slice(0, 10).map(lg => `
+        <tr>
+          <td>${lg.entry_date}</td>
+          <td>${lg.voucher_no}</td>
+          <td><span class="badge ${lg.entry_type === "Receipt" ? "b-ok" : "b-warn"}">${lg.entry_type}</span></td>
+          <td>${lg.account_head}</td>
+          <td>${lg.category}</td>
+          <td>${fmtINR(lg.amount)}</td>
+          <td>${lg.description || ""}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="7">No ledger entries yet.</td></tr>`;
+
+      document.getElementById("membersBody").innerHTML = state.members.map(m => `
+        <tr>
+          <td>${m.member_no}</td>
+          <td>${m.full_name}<br><small style="color:var(--muted)">${m.phone || ""}</small></td>
+          <td>${m.village || ""}</td>
+          <td>${fmtINR(m.monthly_saving)}</td>
+          <td><code>${m.pin || "1234"}</code></td>
+          <td><span class="badge ${m.status === "Active" ? "b-ok" : "b-bad"}">${m.status}</span></td>
+          <td><button class="btn btn-dark btn-sm" onclick="toggleMemberStatus('${m.id}', '${m.status}')">Toggle</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="7">No members added.</td></tr>`;
+
+      document.getElementById("savingsBody").innerHTML = state.savings.map(s => {
+        const txt = `Navchaitanya Farmer Group Receipt\nReceipt: ${s.receipt_no}\nMember: ${memberName(s.member_id)}\nMonth: ${s.month_for}\nAmount: ${fmtINR(s.amount)}\nDate: ${s.txn_date}`;
+        return `
+          <tr>
+            <td>${s.txn_date}</td>
+            <td>${s.receipt_no}</td>
+            <td>${memberName(s.member_id)}</td>
+            <td>${s.month_for}</td>
+            <td>${fmtINR(s.amount)}</td>
+            <td><a class="btn btn-primary btn-sm" target="_blank" href="https://wa.me/?text=${encodeURIComponent(txt)}">WhatsApp</a></td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="6">No savings recorded.</td></tr>`;
+
+      document.getElementById("loansBody").innerHTML = state.loans.map(l => {
+        const cBadge = l.chairman_approved ? "✓" : "○";
+        const sBadge = l.secretary_approved ? "✓" : "○";
+        const tBadge = l.treasurer_approved ? "✓" : "○";
+        const allApproved = l.chairman_approved && l.secretary_approved && l.treasurer_approved;
+        return `
+          <tr>
+            <td>${l.loan_no}<br><small style="color:var(--muted)">${l.interest_rate_monthly}%/m • ${l.tenure_months}m</small></td>
+            <td>${memberName(l.member_id)}</td>
+            <td>${fmtINR(l.principal_amount)}</td>
+            <td>C:${cBadge} S:${sBadge} T:${tBadge}</td>
+            <td><span class="badge ${l.status === "Disbursed" ? "b-ok" : l.status === "Rejected" ? "b-bad" : "b-warn"}">${l.status}</span></td>
+            <td style="display:flex;gap:4px;flex-wrap:wrap;">
+              ${l.status === "Pending" ? `
+                <button class="btn btn-dark btn-sm" onclick="approveRole('${l.id}','chairman_approved',${!l.chairman_approved})">Chair</button>
+                <button class="btn btn-dark btn-sm" onclick="approveRole('${l.id}','secretary_approved',${!l.secretary_approved})">Sec</button>
+                <button class="btn btn-dark btn-sm" onclick="approveRole('${l.id}','treasurer_approved',${!l.treasurer_approved})">Treas</button>
+                ${allApproved ? `<button class="btn btn-primary btn-sm" onclick="disburseLoan('${l.id}')">Disburse</button>` : ""}
+                <button class="btn btn-danger btn-sm" onclick="rejectLoan('${l.id}')">Reject</button>
+              ` : l.status === "Approved" ? `
+                <button class="btn btn-primary btn-sm" onclick="disburseLoan('${l.id}')">Disburse</button>
+              ` : "-"}
+            </td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="6">No loan applications.</td></tr>`;
+
+      document.getElementById("repaymentsBody").innerHTML = state.repayments.map(r => {
+        const txt = `Navchaitanya Loan Repayment Receipt\nReceipt: ${r.receipt_no}\nLoan: ${loanLabel(r.loan_id)}\nPrincipal: ${fmtINR(r.principal_paid)}\nInterest: ${fmtINR(r.interest_paid)}\nDate: ${r.payment_date}`;
+        return `
+          <tr>
+            <td>${r.payment_date}</td>
+            <td>${r.receipt_no}</td>
+            <td>${loanLabel(r.loan_id)}</td>
+            <td>${fmtINR(r.principal_paid)}</td>
+            <td>${fmtINR(r.interest_paid)}</td>
+            <td><a class="btn btn-primary btn-sm" target="_blank" href="https://wa.me/?text=${encodeURIComponent(txt)}">WhatsApp</a></td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="6">No repayments recorded.</td></tr>`;
+
+      document.getElementById("ledgerBody").innerHTML = state.ledger.map(lg => `
+        <tr>
+          <td>${lg.entry_date}</td>
+          <td>${lg.voucher_no}</td>
+          <td>${lg.entry_type}</td>
+          <td>${lg.account_head}</td>
+          <td>${lg.category}</td>
+          <td>${fmtINR(lg.amount)}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="6">No ledger entries.</td></tr>`;
+
+      renderDefaulters();
+      renderPassbook();
+    }
+
+    function renderDefaulters() {
+      const rows = state.loans.filter(l => ["Disbursed", "Closed"].includes(l.status)).map(l => {
+        const reps = state.repayments.filter(r => r.loan_id === l.id);
+        const pPaid = reps.reduce((s, x) => s + Number(x.principal_paid || 0), 0);
+        const iPaid = reps.reduce((s, x) => s + Number(x.interest_paid || 0), 0);
+        const bal = Math.max(0, Number(l.principal_amount) - pPaid);
+        const statusLabel = bal <= 0 ? "Cleared" : "Active Due";
+        return `
+          <tr>
+            <td>${l.loan_no}</td>
+            <td>${memberName(l.member_id)}</td>
+            <td>${fmtINR(l.principal_amount)}</td>
+            <td>${fmtINR(pPaid)}</td>
+            <td>${fmtINR(iPaid)}</td>
+            <td><strong>${fmtINR(bal)}</strong></td>
+            <td><span class="badge ${bal <= 0 ? "b-ok" : "b-warn"}">${statusLabel}</span></td>
+          </tr>
+        `;
+      });
+      document.getElementById("defaultersBody").innerHTML = rows.join("") || `<tr><td colspan="7">No disbursed loans.</td></tr>`;
+    }
+
+    function renderPassbook() {
+      const mId = document.getElementById("pbMember").value;
+      if (!mId) {
+        document.getElementById("passbookSummary").textContent = "";
+        document.getElementById("passbookBody").innerHTML = "";
+        return;
+      }
+      const mSav = state.savings.filter(s => s.member_id === mId);
+      const mLoans = state.loans.filter(l => l.member_id === mId);
+      const mLoanIds = new Set(mLoans.map(l => l.id));
+      const mReps = state.repayments.filter(r => mLoanIds.has(r.loan_id));
+
+      const totalSav = mSav.reduce((s, x) => s + Number(x.amount || 0), 0);
+      const totalLoan = mLoans.filter(l => ["Disbursed", "Closed"].includes(l.status)).reduce((s, x) => s + Number(x.principal_amount || 0), 0);
+      const totalRep = mReps.reduce((s, x) => s + Number(x.principal_paid || 0), 0);
+      document.getElementById("passbookSummary").textContent =
+        `Total Savings: ${fmtINR(totalSav)} | Loan Disbursed: ${fmtINR(totalLoan)} | Principal Repaid: ${fmtINR(totalRep)} | Net Loan Due: ${fmtINR(Math.max(0, totalLoan - totalRep))}`;
+
+      const entries = [];
+      mSav.forEach(s => entries.push({ date: s.txn_date, ref: s.receipt_no, desc: `Savings (${s.month_for})`, cr: Number(s.amount), dr: 0 }));
+      mLoans.filter(l => ["Disbursed", "Closed"].includes(l.status)).forEach(l => entries.push({ date: l.disbursed_date || l.created_at.slice(0, 10), ref: l.loan_no, desc: `Loan Disbursed (${l.purpose || "General"})`, cr: 0, dr: Number(l.principal_amount) }));
+      mReps.forEach(r => entries.push({ date: r.payment_date, ref: r.receipt_no, desc: `Repayment (Prin ${fmtINR(r.principal_paid)} + Int ${fmtINR(r.interest_paid)})`, cr: Number(r.principal_paid), dr: 0 }));
+      entries.sort((a, b) => a.date.localeCompare(b.date));
+
+      document.getElementById("passbookBody").innerHTML = entries.map(e => `
+        <tr>
+          <td>${e.date}</td>
+          <td>${e.ref}</td>
+          <td>${e.desc}</td>
+          <td>${e.cr ? fmtINR(e.cr) : "-"}</td>
+          <td>${e.dr ? fmtINR(e.dr) : "-"}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="5">No passbook activity.</td></tr>`;
+    }
+
+    async function addMember(e) {
+      e.preventDefault();
+      const payload = {
+        member_no: document.getElementById("mNo").value.trim(),
+        full_name: document.getElementById("mName").value.trim(),
+        phone: document.getElementById("mPhone").value.trim() || null,
+        village: document.getElementById("mVillage").value.trim() || null,
+        monthly_saving: Number(document.getElementById("mSaving").value || 0),
+        pin: document.getElementById("mPin").value.trim() || "1234",
+        status: "Active"
+      };
+      const { error } = await sb.from("members").insert(payload);
+      if (error) return showToast(error.message, true);
+      e.target.reset();
+      document.getElementById("mSaving").value = "500";
+      document.getElementById("mPin").value = "1234";
+      showToast("Member added");
+      loadAllData();
+    }
+
+    async function toggleMemberStatus(id, current) {
+      const next = current === "Active" ? "Inactive" : "Active";
+      const { error } = await sb.from("members").update({ status: next }).eq("id", id);
+      if (error) return showToast(error.message, true);
+      showToast("Member status updated");
+      loadAllData();
+    }
+
+    async function addSavings(e) {
+      e.preventDefault();
+      const member_id = document.getElementById("sMember").value;
+      const receipt_no = document.getElementById("sReceipt").value.trim();
+      const txn_date = document.getElementById("sDate").value;
+      const month_for = document.getElementById("sMonth").value;
+      const amount = Number(document.getElementById("sAmount").value);
+      const payment_mode = document.getElementById("sMode").value;
+      const notes = document.getElementById("sNotes").value.trim() || null;
+
+      const { error } = await sb.from("savings_transactions").insert({
+        member_id, receipt_no, txn_date, month_for, amount, payment_mode, notes
+      });
+      if (error) return showToast(error.message, true);
+
+      await sb.from("ledger_entries").insert({
+        voucher_no: "VCH-" + receipt_no,
+        entry_date: txn_date,
+        entry_type: "Receipt",
+        account_head: payment_mode === "Cash" ? "Cash" : "Bank",
+        category: "Savings",
+        amount,
+        description: `Savings ${month_for} - ${memberName(member_id)}`
+      });
+
+      e.target.reset();
+      setDefaultDates();
+      showToast("Savings recorded");
+      loadAllData();
+    }
+
+    async function createLoan(e) {
+      e.preventDefault();
+      const payload = {
+        loan_no: document.getElementById("lNo").value.trim(),
+        member_id: document.getElementById("lMember").value,
+        principal_amount: Number(document.getElementById("lPrincipal").value),
+        interest_rate_monthly: Number(document.getElementById("lRate").value),
+        tenure_months: Number(document.getElementById("lTenure").value),
+        purpose: document.getElementById("lPurpose").value.trim() || null,
+        status: "Pending"
+      };
+      const { error } = await sb.from("loans").insert(payload);
+      if (error) return showToast(error.message, true);
+      e.target.reset();
+      document.getElementById("lRate").value = "1.0";
+      document.getElementById("lTenure").value = "12";
+      showToast("Loan application submitted");
+      loadAllData();
+    }
+
+    async function approveRole(loanId, field, val) {
+      const loan = state.loans.find(x => x.id === loanId);
+      const nextState = { ...loan, [field]: val };
+      const allOk = nextState.chairman_approved && nextState.secretary_approved && nextState.treasurer_approved;
+      const nextStatus = loan.status === "Pending" && allOk ? "Approved" : "Pending";
+      const { error } = await sb.from("loans").update({ [field]: val, status: nextStatus }).eq("id", loanId);
+      if (error) return showToast(error.message, true);
+      showToast("Approval updated");
+      loadAllData();
+    }
+
+    async function rejectLoan(loanId) {
+      const { error } = await sb.from("loans").update({ status: "Rejected" }).eq("id", loanId);
+      if (error) return showToast(error.message, true);
+      showToast("Loan rejected");
+      loadAllData();
+    }
+
+    async function disburseLoan(loanId) {
+      const loan = state.loans.find(x => x.id === loanId);
+      if (!loan) return;
+      if (!(loan.chairman_approved && loan.secretary_approved && loan.treasurer_approved)) {
+        return showToast("All 3 committee approvals required before disbursement", true);
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      const { error } = await sb.from("loans").update({ status: "Disbursed", disbursed_date: today }).eq("id", loanId);
+      if (error) return showToast(error.message, true);
+
+      await sb.from("ledger_entries").insert({
+        voucher_no: "VCH-" + loan.loan_no,
+        entry_date: today,
+        entry_type: "Payment",
+        account_head: "Bank",
+        category: "Loan Disbursed",
+        amount: Number(loan.principal_amount),
+        description: `Loan ${loan.loan_no} disbursed to ${memberName(loan.member_id)}`
+      });
+
+      showToast("Loan disbursed & posted to ledger");
+      loadAllData();
+    }
+
+    async function addRepayment(e) {
+      e.preventDefault();
+      const loan_id = document.getElementById("rLoan").value;
+      const receipt_no = document.getElementById("rReceipt").value.trim();
+      const payment_date = document.getElementById("rDate").value;
+      const principal_paid = Number(document.getElementById("rPrincipal").value || 0);
+      const interest_paid = Number(document.getElementById("rInterest").value || 0);
+      const payment_mode = document.getElementById("rMode").value;
+      const notes = document.getElementById("rNotes").value.trim() || null;
+
+      if ((principal_paid + interest_paid) <= 0) {
+        return showToast("Enter principal or interest amount", true);
+      }
+
+      const { error } = await sb.from("loan_repayments").insert({
+        loan_id, receipt_no, payment_date, principal_paid, interest_paid, payment_mode, notes
+      });
+      if (error) return showToast(error.message, true);
+
+      const acc = payment_mode === "Cash" ? "Cash" : "Bank";
+      if (principal_paid > 0) {
+        await sb.from("ledger_entries").insert({
+          voucher_no: "VCH-P-" + receipt_no,
+          entry_date: payment_date,
+          entry_type: "Receipt",
+          account_head: acc,
+          category: "Loan Principal",
+          amount: principal_paid,
+          description: `Principal repayment - ${loanLabel(loan_id)}`
+        });
+      }
+      if (interest_paid > 0) {
+        await sb.from("ledger_entries").insert({
+          voucher_no: "VCH-I-" + receipt_no,
+          entry_date: payment_date,
+          entry_type: "Receipt",
+          account_head: acc,
+          category: "Loan Interest",
+          amount: interest_paid,
+          description: `Interest repayment - ${loanLabel(loan_id)}`
+        });
+      }
+
+      const loan = state.loans.find(l => l.id === loan_id);
+      if (loan) {
+        const prevPrin = state.repayments.filter(r => r.loan_id === loan_id).reduce((s, x) => s + Number(x.principal_paid || 0), 0);
+        if ((prevPrin + principal_paid) >= Number(loan.principal_amount)) {
+          await sb.from("loans").update({ status: "Closed" }).eq("id", loan_id);
+        }
+      }
+
+      e.target.reset();
+      setDefaultDates();
+      showToast("Repayment recorded");
+      loadAllData();
+    }
+
+    async function addLedgerEntry(e) {
+      e.preventDefault();
+      const payload = {
+        voucher_no: document.getElementById("lgVoucher").value.trim(),
+        entry_date: document.getElementById("lgDate").value,
+        entry_type: document.getElementById("lgType").value,
+        account_head: document.getElementById("lgAccount").value,
+        category: document.getElementById("lgCategory").value,
+        amount: Number(document.getElementById("lgAmount").value),
+        description: document.getElementById("lgDesc").value.trim() || null
+      };
+      const { error } = await sb.from("ledger_entries").insert(payload);
+      if (error) return showToast(error.message, true);
+      e.target.reset();
+      setDefaultDates();
+      showToast("Ledger voucher posted");
+      loadAllData();
+    }
+
+    function exportAuditCSV() {
+      const rows = [["Section", "Date", "Reference", "Details", "Amount"]];
+      state.savings.forEach(s => rows.push(["Savings", s.txn_date, s.receipt_no, `${memberName(s.member_id)} (${s.month_for})`, s.amount]));
+      state.loans.forEach(l => rows.push(["Loan", l.disbursed_date || "", l.loan_no, `${memberName(l.member_id)} [${l.status}]`, l.principal_amount]));
+      state.repayments.forEach(r => rows.push(["Repayment", r.payment_date, r.receipt_no, `${loanLabel(r.loan_id)} (Int:${r.interest_paid})`, r.principal_paid]));
+      state.ledger.forEach(lg => rows.push(["Ledger", lg.entry_date, lg.voucher_no, `${lg.entry_type} ${lg.account_head} - ${lg.category}`, lg.amount]));
+
+      const csv = rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `navchaitanya-audit-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Audit CSV downloaded");
+    }
+
+    initSession();
+  </script>
+</body>
+</html>
