@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Navchaitanya Farmer Group Management</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root { --primary:#166534; --primary-dark:#14532d; --bg:#f0fdf4; --card:#fff; --text:#1e293b; --muted:#64748b; --danger:#dc2626; --warn:#d97706; --border:#e2e8f0; }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,-apple-system,sans-serif; }
+    body { background:var(--bg); color:var(--text); min-height:100vh; }
+    .hidden { display:none !important; }
+    .header { background:linear-gradient(90deg,var(--primary-dark),var(--primary)); color:#fff; padding:14px 16px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; }
+    .header h1 { font-size:1.15rem; }
+    .header small { opacity:.88; display:block; font-size:.78rem; }
+    .container { max-width:1180px; margin:0 auto; padding:14px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:14px; box-shadow:0 1px 3px rgba(0,0,0,.04); }
+    .btn { background:var(--primary); color:#fff; border:none; padding:9px 14px; border-radius:8px; cursor:pointer; font-weight:600; font-size:.88rem; }
+    .btn:hover { opacity:.92; }
+    .btn-sm { padding:5px 10px; font-size:.78rem; border-radius:6px; }
+    .btn-outline { background:#fff; color:var(--primary); border:1px solid var(--primary); }
+    .btn-danger { background:var(--danger); }
+    .btn-warn { background:var(--warn); }
+    .btn-wa { background:#15803d; color:#fff; }
+    .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+    .tab { background:#fff; border:1px solid var(--border); padding:8px 12px; border-radius:8px; cursor:pointer; font-weight:600; font-size:.84rem; }
+    .tab.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:10px; margin-bottom:14px; }
+    .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:12px; }
+    .stat { background:#fff; border:1px solid var(--border); border-radius:10px; padding:12px; }
+    .stat label { font-size:.78rem; color:var(--muted); display:block; }
+    .stat strong { font-size:1.22rem; color:var(--primary); }
+    input, select, textarea { width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; margin-top:4px; margin-bottom:10px; font-size:.9rem; }
+    label { font-size:.84rem; font-weight:600; }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:.83rem; }
+    th, td { border-bottom:1px solid var(--border); padding:8px; text-align:left; white-space:nowrap; }
+    th { background:#f8fafc; font-weight:700; }
+    .badge { padding:3px 8px; border-radius:999px; font-size:.73rem; font-weight:700; }
+    .b-green { background:#dcfce7; color:#166534; }
+    .b-yellow { background:#fef3c7; color:#92400e; }
+    .b-red { background:#fee2e2; color:#991b1b; }
+    .b-blue { background:#dbeafe; color:#1e40af; }
+    .auth-box { max-width:420px; margin:40px auto; padding:16px; }
+    .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#166534; color:#fff; padding:10px 18px; border-radius:8px; font-weight:600; z-index:9999; box-shadow:0 4px 12px rgba(0,0,0,.2); }
+    .toast.err { background:#dc2626; }
+    .rules-box { background:#f8fafc; border-left:4px solid var(--primary); padding:12px; border-radius:6px; white-space:pre-line; line-height:1.55; font-size:.9rem; }
+    .notif-item { background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:10px; margin-bottom:8px; }
+    .notif-item small { color:var(--muted); display:block; font-size:.74rem; margin-top:3px; }
+    .amt-right { text-align:right !important; font-variant-numeric:tabular-nums; }
+    @media print { .no-print { display:none !important; } body { background:#fff; } }
+  </style>
+</head>
+<body>
+
+<div id="toast" class="toast hidden"></div>
+
+<!-- AUTH SCREEN -->
+<div id="authScreen" class="auth-box">
+  <div class="card">
+    <h2 style="color:var(--primary);margin-bottom:4px;">Navchaitanya Farmer Group</h2>
+    <p style="font-size:.84rem;color:var(--muted);margin-bottom:14px;">Co-operative Savings, 3-Step Approval & Reports</p>
+    <div class="tabs">
+      <button class="tab active" onclick="switchAuth('admin')" id="tabAuthAdmin">Admin Login</button>
+      <button class="tab" onclick="switchAuth('member')" id="tabAuthMember">Member / Officer Login</button>
+    </div>
+
+    <form id="adminLoginForm">
+      <label>Admin Email</label>
+      <input type="email" id="adminEmail" required placeholder="navchaitanya.farmergroup@gmail.com" />
+      <label>Password</label>
+      <input type="password" id="adminPass" required />
+      <button class="btn" style="width:100%;" type="submit">Admin Login</button>
+    </form>
+
+    <form id="memberLoginForm" class="hidden">
+      <label>Member No. (उदा. NCF-001)</label>
+      <input type="text" id="loginMemberNo" required placeholder="NCF-001" />
+      <label>4-Digit PIN (Default: 1234)</label>
+      <input type="password" id="loginPin" required placeholder="1234" maxlength="6" />
+      <button class="btn" style="width:100%;" type="submit">Login to Passbook / Panel</button>
+    </form>
+  </div>
+</div>
+
+<!-- ADMIN APP -->
+<div id="adminApp" class="hidden">
+  <div class="header no-print">
+    <div>
+      <h1>Navchaitanya Farmer Group — Core Admin</h1>
+      <small id="adminEmailLabel"></small>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button class="btn btn-sm btn-outline" style="background:#fff;" onclick="exportCSV()">Export CSV</button>
+      <button class="btn btn-sm btn-outline" style="background:#fff;" onclick="window.print()">Print Report</button>
+      <button class="btn btn-sm btn-danger" onclick="logout()">Logout</button>
+    </div>
+  </div>
+  <div class="container">
+    <div class="tabs no-print">
+      <button class="tab active" onclick="showTab('dashboard',this)">Dashboard</button>
+      <button class="tab" onclick="showTab('members',this)">Members & Exit</button>
+      <button class="tab" onclick="showTab('savings',this)">Savings (Regular/Extra)</button>
+      <button class="tab" onclick="showTab('loans',this)">Loans & 3-Step Approval</button>
+      <button class="tab" onclick="showTab('repayments',this)">Repayments</button>
+      <button class="tab" onclick="showTab('ledger',this)">Cash/Bank Ledger</button>
+      <button class="tab" onclick="showTab('reports',this)">Reports & Bank Rec</button>
+      <button class="tab" onclick="showTab('rules',this)">नियमावली (Rules)</button>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="sec-dashboard" class="sec">
+      <div class="grid">
+        <div class="stat"><label>Active Members</label><strong id="stMembers">0</strong></div>
+        <div class="stat"><label>Net Member Savings</label><strong id="stSavings">₹0</strong></div>
+        <div class="stat"><label>Loans Disbursed</label><strong id="stLoans">₹0</strong></div>
+        <div class="stat"><label>Loan Outstanding</label><strong id="stOutstanding">₹0</strong></div>
+        <div class="stat"><label>Principal Repaid</label><strong id="stRepaid">₹0</strong></div>
+        <div class="stat"><label>Interest Collected</label><strong id="stInterest">₹0</strong></div>
+        <div class="stat"><label>Cash in Hand</label><strong id="stCash">₹0</strong></div>
+        <div class="stat"><label>Bank / UPI Balance</label><strong id="stBank">₹0</strong></div>
+      </div>
+    </div>
+
+    <!-- MEMBERS & EXIT SETTLEMENT -->
+    <div id="sec-members" class="sec hidden">
+      <div class="card">
+        <h3 style="margin-bottom:10px;">Add / Edit Member</h3>
+        <form id="memberForm">
+          <input type="hidden" id="editMemberId" />
+          <div class="grid">
+            <div><label>Member No.</label><input id="mNo" required placeholder="NCF-001" /></div>
+            <div><label>Full Name (नाव)</label><input id="mName" required /></div>
+            <div><label>Phone</label><input id="mPhone" /></div>
+            <div><label>Village</label><input id="mVillage" /></div>
+            <div><label>Base Monthly Saving (₹)</label><input type="number" id="mSaving" value="500" required /></div>
+            <div><label>Role (अधिकार)</label>
+              <select id="mRole">
+                <option value="Member">Member</option>
+                <option value="Chairman">Chairman (अध्यक्ष)</option>
+                <option value="Secretary">Secretary (सचिव)</option>
+                <option value="Treasurer">Treasurer (खजिनदार)</option>
+              </select>
+            </div>
+            <div><label>Passbook PIN</label><input id="mPin" value="1234" required /></div>
+            <div><label>Status</label>
+              <select id="mStatus">
+                <option>Active</option>
+                <option>Inactive</option>
+                <option>Exited</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn" type="submit">Save Member</button>
+          <button class="btn btn-outline hidden" type="button" id="cancelMemEdit" onclick="resetMemForm()">Cancel</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3 style="color:var(--danger);margin-bottom:8px;">सभासद गट सोडून गेल्यास हिशोब व पैसे परत (Member Exit & Withdrawal)</h3>
+        <form id="memberExitForm">
+          <div class="grid">
+            <div><label>सभासद निवडा</label><select id="exMember" required onchange="fillMemberExitBalance()"></select></div>
+            <div><label>सध्याची शिल्लक बचत (₹)</label><input type="number" id="exCurrentBal" readonly /></div>
+            <div><label>परत द्यायची रक्कम (₹)</label><input type="number" id="exAmount" required min="0" /></div>
+            <div><label>तारीख (Exit Date)</label><input type="date" id="exDate" required /></div>
+            <div><label>पेमेंट प्रकार</label><select id="exMode"><option>Cash</option><option>Bank/UPI</option></select></div>
+            <div><label>नोंद / कारण</label><input id="exNote" placeholder="गट सोडल्याबद्दल बचत परत" /></div>
+          </div>
+          <button class="btn btn-danger" type="submit">Withdraw & Mark Member Exited</button>
+        </form>
+      </div>
+
+      <div class="card table-wrap">
+        <table>
+          <thead><tr><th>No.</th><th>Name</th><th>Role</th><th>Phone</th><th class="amt-right">Net Saved</th><th>PIN</th><th>Status</th><th>Exit Date</th><th>Action</th></tr></thead>
+          <tbody id="membersBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SAVINGS -->
+    <div id="sec-savings" class="sec hidden">
+      <div class="card">
+        <h3 style="margin-bottom:10px;">Record / Edit Savings (नियमित किंवा ठरावप्रमाणे वाढीव बचत)</h3>
+        <form id="savingsForm">
+          <input type="hidden" id="editSavId" />
+          <div class="grid">
+            <div><label>Member</label><select id="sMember" required></select></div>
+            <div><label>Amount (₹)</label><input type="number" id="sAmount" required /></div>
+            <div><label>Date</label><input type="date" id="sDate" required /></div>
+            <div><label>Mode</label><select id="sMode"><option>Cash</option><option>Bank/UPI</option></select></div>
+            <div><label>Remark / ठराव नोंद</label><input id="sNote" placeholder="उदा. ठराव बचत / मासिक" /></div>
+          </div>
+          <button class="btn" type="submit">Save & Notify Member</button>
+          <button class="btn btn-outline hidden" type="button" id="cancelSavEdit" onclick="resetSavForm()">Cancel</button>
+        </form>
+      </div>
+      <div class="card table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Member</th><th class="amt-right">Amount</th><th>Mode</th><th>Remark</th><th>Action</th></tr></thead>
+          <tbody id="savingsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- LOANS -->
+    <div id="sec-loans" class="sec hidden">
+      <div class="card">
+        <h3 style="margin-bottom:10px;">Add New Loan (Admin)</h3>
+        <form id="loanForm">
+          <div class="grid">
+            <div><label>Member</label><select id="lMember" required></select></div>
+            <div><label>Amount (₹)</label><input type="number" id="lAmount" required /></div>
+            <div><label>Interest % (Monthly)</label><input type="number" step="0.1" id="lRate" value="2" required /></div>
+            <div><label>Tenure (Months)</label><input type="number" id="lTenure" value="12" required /></div>
+            <div><label>Purpose</label><input id="lPurpose" placeholder="शेती / बी-बियाणे" /></div>
+          </div>
+          <button class="btn" type="submit">Create Loan Application</button>
+        </form>
+      </div>
+      <div class="card table-wrap">
+        <h3>3-Step Approval Queue (Chairman → Secretary → Treasurer)</h3>
+        <table>
+          <thead><tr><th>Member</th><th class="amt-right">Amount</th><th>Purpose</th><th>Chairman</th><th>Secretary</th><th>Treasurer</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="loansBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- REPAYMENTS -->
+    <div id="sec-repayments" class="sec hidden">
+      <div class="card">
+        <h3 style="margin-bottom:10px;">Record / Edit Repayment</h3>
+        <form id="repayForm">
+          <input type="hidden" id="editRepId" />
+          <div class="grid">
+            <div><label>Loan</label><select id="rLoan" required></select></div>
+            <div><label>Principal (₹)</label><input type="number" id="rPrincipal" required value="0" /></div>
+            <div><label>Interest (₹)</label><input type="number" id="rInterest" required value="0" /></div>
+            <div><label>Date</label><input type="date" id="rDate" required /></div>
+          </div>
+          <button class="btn" type="submit">Save & Notify Member</button>
+          <button class="btn btn-outline hidden" type="button" id="cancelRepEdit" onclick="resetRepForm()">Cancel</button>
+        </form>
+      </div>
+      <div class="card table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Loan / Member</th><th class="amt-right">Principal</th><th class="amt-right">Interest</th><th>Action</th></tr></thead>
+          <tbody id="repayBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- LEDGER -->
+    <div id="sec-ledger" class="sec hidden">
+      <div class="card">
+        <h3 style="margin-bottom:10px;">Cash & Bank Ledger Entry (Daybook / Cash Book / Bank Book)</h3>
+        <form id="ledgerForm">
+          <input type="hidden" id="editLedId" />
+          <div class="grid">
+            <div><label>Date</label><input type="date" id="ledDate" required /></div>
+            <div><label>Type</label><select id="ledType"><option>Income</option><option>Expense</option></select></div>
+            <div><label>Mode</label><select id="ledMode"><option>Cash</option><option>Bank/UPI</option></select></div>
+            <div><label>Category</label><input id="ledCat" required placeholder="Stationery / Meeting / Misc" /></div>
+            <div><label>Amount (₹)</label><input type="number" id="ledAmount" required /></div>
+            <div><label>Note</label><input id="ledNote" /></div>
+          </div>
+          <button class="btn" type="submit">Save Ledger Entry</button>
+          <button class="btn btn-outline hidden" type="button" id="cancelLedEdit" onclick="resetLedForm()">Cancel</button>
+        </form>
+      </div>
+      <div class="card table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Type</th><th>Mode</th><th>Category</th><th class="amt-right">Amount</th><th>Note</th><th>Action</th></tr></thead>
+          <tbody id="ledgerBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- REPORTS & BANK RECONCILIATION -->
+    <div id="sec-reports" class="sec hidden">
+      <div class="tabs no-print">
+        <button class="tab active" onclick="showRepSub('bs',this)">Balance Sheet (ताळेबंद)</button>
+        <button class="tab" onclick="showRepSub('pnl',this)">Profit & Loss (नफा-तोटा)</button>
+        <button class="tab" onclick="showRepSub('tb',this)">Trial Balance (बेरीज-खतावणी)</button>
+        <button class="tab" onclick="showRepSub('lr',this)">Loan Report (कर्ज अहवाल)</button>
+        <button class="tab" onclick="showRepSub('db',this)">Daybook (रोजकीर्द)</button>
+        <button class="tab" onclick="showRepSub('br',this)">Bank Reconciliation (बँक मेळ)</button>
+      </div>
+
+      <div id="rep-bs" class="rep-sub grid-2">
+        <div class="card">
+          <h3 style="color:var(--primary);margin-bottom:8px;">Liabilities (देणी / निधी)</h3>
+          <table><tbody id="bsLiabBody"></tbody></table>
+        </div>
+        <div class="card">
+          <h3 style="color:var(--primary);margin-bottom:8px;">Assets (येणी / मालमत्ता)</h3>
+          <table><tbody id="bsAssetBody"></tbody></table>
+        </div>
+      </div>
+
+      <div id="rep-pnl" class="rep-sub card hidden">
+        <h3 style="color:var(--primary);margin-bottom:8px;">Profit & Loss Statement (नफा-तोटा पत्रक)</h3>
+        <table><tbody id="pnlBody"></tbody></table>
+      </div>
+
+      <div id="rep-tb" class="rep-sub card hidden table-wrap">
+        <h3 style="color:var(--primary);margin-bottom:8px;">Trial Balance (बेरीज खतावणी)</h3>
+        <table>
+          <thead><tr><th>Account Head</th><th class="amt-right">Debit (Dr)</th><th class="amt-right">Credit (Cr)</th></tr></thead>
+          <tbody id="tbBody"></tbody>
+        </table>
+      </div>
+
+      <div id="rep-lr" class="rep-sub card hidden table-wrap">
+        <h3 style="color:var(--primary);margin-bottom:8px;">Loan Report (सर्व कर्ज खाते अहवाल)</h3>
+        <table>
+          <thead><tr><th>Loan #</th><th>Member</th><th class="amt-right">Sanctioned</th><th class="amt-right">Principal Paid</th><th class="amt-right">Balance</th><th class="amt-right">Interest Paid</th><th>Status</th></tr></thead>
+          <tbody id="lrBody"></tbody>
+        </table>
+      </div>
+
+      <div id="rep-db" class="rep-sub card hidden table-wrap">
+        <h3 style="color:var(--primary);margin-bottom:8px;">Daybook / Cash & Bank Book (सर्व व्यवहार नोंदवही)</h3>
+        <table>
+          <thead><tr><th>Date</th><th>Particulars</th><th>Mode</th><th class="amt-right">Inflow (Dr)</th><th class="amt-right">Outflow (Cr)</th></tr></thead>
+          <tbody id="dbBody"></tbody>
+        </table>
+      </div>
+
+      <div id="rep-br" class="rep-sub card hidden">
+        <h3 style="color:var(--primary);margin-bottom:8px;">Bank Reconciliation (बँक स्टेटमेंट मेळ)</h3>
+        <div class="grid">
+          <div><label>तारीख</label><input type="date" id="brDate" /></div>
+          <div><label>System Bank Balance (₹)</label><input type="number" id="brSys" readonly /></div>
+          <div><label>Actual Bank Statement Balance (₹)</label><input type="number" id="brStmt" oninput="calcBR()" placeholder="0" /></div>
+          <div><label>Difference / फरक (₹)</label><input type="number" id="brDiff" readonly /></div>
+        </div>
+        <label>Pending Cheque / UTR / Bank Charges Note</label>
+        <input id="brNote" placeholder="उदा. 2 cheques pending clearing / ₹118 bank charge" />
+        <button class="btn" onclick="saveBR()">Save Reconciliation</button>
+        <div class="table-wrap" style="margin-top:14px;">
+          <table>
+            <thead><tr><th>Date</th><th class="amt-right">System Bal</th><th class="amt-right">Statement Bal</th><th class="amt-right">Difference</th><th>Status / Note</th></tr></thead>
+            <tbody id="brBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- RULES -->
+    <div id="sec-rules" class="sec hidden">
+      <div class="card">
+        <h3 style="margin-bottom:10px;">गटाची नियमावली (Rules & Regulations)</h3>
+        <form id="rulesForm">
+          <label>शीर्षक (Title)</label>
+          <input id="ruleTitle" required />
+          <label>नियमावली (Rules Content)</label>
+          <textarea id="ruleContent" rows="8" required></textarea>
+          <button class="btn" type="submit">Save Niyamavali</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MEMBER / OFFICER PORTAL -->
+<div id="memberApp" class="hidden">
+  <div class="header no-print">
+    <div>
+      <h1 id="memHeaderName">Member Passbook</h1>
+      <small id="memHeaderMeta"></small>
+    </div>
+    <div style="display:flex;gap:6px;">
+      <button class="btn btn-sm btn-outline" style="background:#fff;" onclick="window.print()">Print Passbook</button>
+      <button class="btn btn-sm btn-danger" onclick="logoutMember()">Logout</button>
+    </div>
+  </div>
+  <div class="container">
+    <h3 style="margin-bottom:8px;color:var(--primary);">माझी वैयक्तिक माहिती</h3>
+    <div class="grid">
+      <div class="stat"><label>माझी निव्वळ बचत</label><strong id="mpSavings">₹0</strong></div>
+      <div class="stat"><label>माझे सक्रिय कर्ज</label><strong id="mpLoans">₹0</strong></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:8px;color:var(--primary);">माझ्या सूचना / व्यवहार संदेश (Notifications)</h3>
+      <div id="mpNotifsBody"><small style="color:var(--muted);">कोणतेही नवीन संदेश नाहीत.</small></div>
+    </div>
+
+    <h3 style="margin-bottom:8px;color:var(--primary);">संपूर्ण गटाची माहिती (Read-Only)</h3>
+    <div class="grid">
+      <div class="stat"><label>एकूण गट बचत</label><strong id="gsTotalSavings">₹0</strong></div>
+      <div class="stat"><label>एकूण वाटप कर्ज</label><strong id="gsLoansDisbursed">₹0</strong></div>
+      <div class="stat"><label>थकबाकी / शिल्लक कर्ज</label><strong id="gsOutstanding">₹0</strong></div>
+      <div class="stat"><label>जमा व्याज</label><strong id="gsInterest">₹0</strong></div>
+      <div class="stat"><label>सक्रिय सभासद</label><strong id="gsMembers">0</strong></div>
+    </div>
+
+    <div id="officerPanel" class="card hidden">
+      <h3 style="color:var(--primary);margin-bottom:8px;">पदाधिकारी कर्ज मंजुरी कक्ष (<span id="officerRoleLabel"></span>) — Read-Only View + Approval</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>सभासद</th><th class="amt-right">रक्कम</th><th>कारण</th><th>अध्यक्ष</th><th>सचिव</th><th>खजिनदार</th><th>स्थिती</th><th>निर्णय</th></tr></thead>
+          <tbody id="officerLoansBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid-2 no-print">
+      <div class="card">
+        <h3 style="margin-bottom:8px;">नवीन कर्जासाठी अर्ज करा (Apply for Loan)</h3>
+        <form id="memberLoanAppForm">
+          <label>कर्जाची रक्कम (₹)</label>
+          <input type="number" id="mlAmount" required min="100" />
+          <label>कालावधी (महिने)</label>
+          <input type="number" id="mlTenure" value="12" required min="1" />
+          <label>कर्जाचे कारण (Purpose)</label>
+          <input type="text" id="mlPurpose" required placeholder="उदा. बी-बियाणे, खते" />
+          <button class="btn" type="submit">अर्ज सादर करा (Submit)</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:8px;">माझा PIN बदला (Change My PIN)</h3>
+        <form id="changePinForm">
+          <label>जुना PIN</label>
+          <input type="password" id="oldPin" required placeholder="1234" maxlength="6" />
+          <label>नवीन PIN (किमान 4 आकडे)</label>
+          <input type="password" id="newPin" required minlength="4" maxlength="6" placeholder="नवीन PIN" />
+          <button class="btn" type="submit">PIN अपडेट करा</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 id="mpRuleTitle" style="margin-bottom:8px;color:var(--primary);">गटाची नियमावली</h3>
+      <div id="mpRuleContent" class="rules-box">लोड होत आहे...</div>
+    </div>
+
+    <div class="card table-wrap">
+      <h3 style="margin-bottom:8px;">माझी बचत पासबुक</h3>
+      <table>
+        <thead><tr><th>तारीख</th><th class="amt-right">रक्कम</th><th>प्रकार</th><th>नोंद</th></tr></thead>
+        <tbody id="mpSavingsBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card table-wrap">
+      <h3 style="margin-bottom:8px;">माझे कर्ज अर्ज आणि स्थिती</h3>
+      <table>
+        <thead><tr><th class="amt-right">रक्कम</th><th>कालावधी</th><th>कारण</th><th>अध्यक्ष</th><th>सचिव</th><th>खजिनदार</th><th>स्थिती</th></tr></thead>
+        <tbody id="mpLoansBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://fdcccluasuokvypeqlgf.supabase.co";
+const SUPABASE_KEY = "sb_publishable_1Swb2TZKjQOJseyc0ss96A_LaTF7y_S";
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let members=[], savings=[], loans=[], repayments=[], ledger=[], bankRecs=[], ruleRow=null;
+let curMemberNo="", curMemberPin="", curMemberRole="Member";
+
+function toast(msg, isErr=false){
+  const el=document.getElementById("toast");
+  el.textContent=msg; el.className="toast"+(isErr?" err":"");
+  setTimeout(()=>el.className="toast hidden",3200);
+}
+function today(){ return new Date().toISOString().split("T")[0]; }
+function fmt(n){ return "₹"+Number(n||0).toLocaleString("en-IN"); }
+
+function switchAuth(mode){
+  document.getElementById("tabAuthAdmin").classList.toggle("active", mode==="admin");
+  document.getElementById("tabAuthMember").classList.toggle("active", mode==="member");
+  document.getElementById("adminLoginForm").classList.toggle("hidden", mode!=="admin");
+  document.getElementById("memberLoginForm").classList.toggle("hidden", mode!=="member");
+}
+
+function showTab(id, btn){
+  document.querySelectorAll(".sec").forEach(s=>s.classList.add("hidden"));
+  document.getElementById("sec-"+id).classList.remove("hidden");
+  document.querySelectorAll("#adminApp .tabs:first-of-type .tab").forEach(t=>t.classList.remove("active"));
+  if(btn) btn.classList.add("active");
+}
+
+function showRepSub(sub, btn){
+  document.querySelectorAll(".rep-sub").forEach(s=>s.classList.add("hidden"));
+  document.getElementById("rep-"+sub).classList.remove("hidden");
+  document.querySelectorAll("#sec-reports .tab").forEach(t=>t.classList.remove("active"));
+  if(btn) btn.classList.add("active");
+}
+
+document.getElementById("adminLoginForm").onsubmit = async (e)=>{
+  e.preventDefault();
+  const {data, error} = await db.auth.signInWithPassword({
+    email: document.getElementById("adminEmail").value.trim(),
+    password: document.getElementById("adminPass").value
+  });
+  if(error) return toast(error.message, true);
+  openAdmin(data.user.email);
+};
+
+async function openAdmin(email){
+  document.getElementById("authScreen").classList.add("hidden");
+  document.getElementById("memberApp").classList.add("hidden");
+  document.getElementById("adminApp").classList.remove("hidden");
+  document.getElementById("adminEmailLabel").textContent=email;
+  document.getElementById("sDate").value=today();
+  document.getElementById("rDate").value=today();
+  document.getElementById("ledDate").value=today();
+  document.getElementById("exDate").value=today();
+  document.getElementById("brDate").value=today();
+  await loadAll();
+}
+
+async function logout(){ await db.auth.signOut(); location.reload(); }
+
+async function loadAll(){
+  const [m,s,l,r,led,ru,br] = await Promise.all([
+    db.from("members").select("*").order("member_no"),
+    db.from("savings_transactions").select("*").order("txn_date",{ascending:false}),
+    db.from("loans").select("*").order("created_at",{ascending:false}),
+    db.from("loan_repayments").select("*").order("payment_date",{ascending:false}),
+    db.from("ledger_entries").select("*").order("entry_date",{ascending:false}),
+    db.from("group_rules").select("*").order("id",{ascending:false}).limit(1),
+    db.from("bank_reconciliation").select("*").order("rec_date",{ascending:false}).limit(15)
+  ]);
+  if(m.error) return toast("DB Error: "+m.error.message, true);
+  members=m.data||[]; savings=s.data||[]; loans=l.data||[]; repayments=r.data||[]; ledger=led.data||[];
+  ruleRow=(ru.data && ru.data[0])||null;
+  bankRecs=(br && br.data)||[];
+  renderAdmin();
+}
+
+function mName(id){ const x=members.find(z=>z.id==id); return x?`${x.member_no} - ${x.full_name}`:id; }
+function mSavedTotal(mid){ return savings.filter(s=>s.member_id==mid).reduce((a,b)=>a+Number(b.amount||0),0); }
+
+function fillMemberExitBalance(){
+  const mid = document.getElementById("exMember").value;
+  const bal = mid ? Math.max(0, mSavedTotal(mid)) : 0;
+  document.getElementById("exCurrentBal").value = bal;
+  document.getElementById("exAmount").value = bal;
+}
+
+function sendWhatsAppReceipt(memberId, msgText){
+  const m = members.find(x=>x.id==memberId);
+  if(!m || !m.phone) return toast("सभासदाचा फोन नंबर नोंदवलेला नाही!", true);
+  const ph = String(m.phone).replace(/\D/g,"").slice(-10);
+  if(ph.length < 10) return toast("फोन नंबर 10 अंकी असावा!", true);
+  window.open(`https://wa.me/91${ph}?text=${encodeURIComponent(msgText)}`, "_blank");
+}
+
+async function addMemberNotification(memberId, title, message){
+  await db.from("member_notifications").insert([{ member_id: memberId, title, message }]);
+}
+
+function computeFinancials(){
+  const totSav = savings.reduce((a,b)=>a+Number(b.amount||0),0);
+  const disbursedLoans = loans.filter(x=>x.status==="Disbursed"||x.status==="Closed");
+  const totLoanDisb = disbursedLoans.reduce((a,b)=>a+Number(b.principal_amount||0),0);
+  const totPrinPaid = repayments.reduce((a,b)=>a+Number(b.principal_amount||0),0);
+  const totIntPaid = repayments.reduce((a,b)=>a+Number(b.interest_amount||0),0);
+  const loanOut = Math.max(0, totLoanDisb - totPrinPaid);
+
+  const incOther = ledger.filter(x=>x.entry_type==="Income").reduce((a,b)=>a+Number(b.amount||0),0);
+  const expOther = ledger.filter(x=>x.entry_type==="Expense" && x.category!=="Member Savings Withdrawal").reduce((a,b)=>a+Number(b.amount||0),0);
+  const netProfit = (totIntPaid + incOther) - expOther;
+
+  const savCash = savings.filter(x=>(x.payment_mode||"Cash")==="Cash").reduce((a,b)=>a+Number(b.amount||0),0);
+  const savBank = savings.filter(x=>x.payment_mode==="Bank/UPI").reduce((a,b)=>a+Number(b.amount||0),0);
+  const repCash = repayments.reduce((a,b)=>a+Number(b.principal_amount||0)+Number(b.interest_amount||0),0);
+  const ledIncCash = ledger.filter(x=>x.entry_type==="Income" && (x.payment_mode||"Cash")==="Cash").reduce((a,b)=>a+Number(b.amount||0),0);
+  const ledIncBank = ledger.filter(x=>x.entry_type==="Income" && x.payment_mode==="Bank/UPI").reduce((a,b)=>a+Number(b.amount||0),0);
+  const ledExpCash = ledger.filter(x=>x.entry_type==="Expense" && (x.payment_mode||"Cash")==="Cash").reduce((a,b)=>a+Number(b.amount||0),0);
+  const ledExpBank = ledger.filter(x=>x.entry_type==="Expense" && x.payment_mode==="Bank/UPI").reduce((a,b)=>a+Number(b.amount||0),0);
+
+  const cashBal = (savCash + repCash + ledIncCash) - (totLoanDisb + ledExpCash);
+  const bankBal = (savBank + ledIncBank) - ledExpBank;
+
+  return { totSav, totLoanDisb, totPrinPaid, totIntPaid, loanOut, incOther, expOther, netProfit, cashBal, bankBal, disbursedLoans };
+}
+
+function renderAdmin(){
+  const f = computeFinancials();
+  document.getElementById("stMembers").textContent = members.filter(x=>x.status==="Active").length;
+  document.getElementById("stSavings").textContent = fmt(f.totSav);
+  document.getElementById("stLoans").textContent = fmt(f.totLoanDisb);
+  document.getElementById("stOutstanding").textContent = fmt(f.loanOut);
+  document.getElementById("stRepaid").textContent = fmt(f.totPrinPaid);
+  document.getElementById("stInterest").textContent = fmt(f.totIntPaid);
+  document.getElementById("stCash").textContent = fmt(f.cashBal);
+  document.getElementById("stBank").textContent = fmt(f.bankBal);
+
+  const opts = members.map(x=>`<option value="${x.id}">${x.member_no} - ${x.full_name} (${x.status})</option>`).join("");
+  document.getElementById("sMember").innerHTML = opts;
+  document.getElementById("lMember").innerHTML = opts;
+  document.getElementById("exMember").innerHTML = members.filter(x=>x.status!=="Exited").map(x=>`<option value="${x.id}">${x.member_no} - ${x.full_name}</option>`).join("");
+  fillMemberExitBalance();
+
+  document.getElementById("rLoan").innerHTML = loans.map(x=>`<option value="${x.id}">${mName(x.member_id)} (${fmt(x.principal_amount)})</option>`).join("");
+
+  document.getElementById("membersBody").innerHTML = members.map(x=>`<tr>
+    <td>${x.member_no}</td><td>${x.full_name}</td>
+    <td><span class="badge ${x.role==='Member'?'b-blue':'b-green'}">${x.role||'Member'}</span></td>
+    <td>${x.phone||''}</td><td class="amt-right"><strong>${fmt(mSavedTotal(x.id))}</strong></td>
+    <td>${x.pin||'1234'}</td>
+    <td><span class="badge ${x.status==='Active'?'b-green':x.status==='Exited'?'b-red':'b-yellow'}">${x.status}</span></td>
+    <td>${x.exit_date||'—'}</td>
+    <td>
+      <button class="btn btn-sm btn-warn" onclick='editMem(${JSON.stringify(x)})'>Edit</button>
+      <button class="btn btn-sm btn-danger" onclick="delRow('members','${x.id}')">Del</button>
+    </td></tr>`).join("");
+
+  document.getElementById("savingsBody").innerHTML = savings.map(x=>{
+    const waMsg = `नवचैतन्य शेतकरी गट\nप्रिय ${mName(x.member_id)},\nदिनांक ${x.txn_date} रोजी आपली ${fmt(x.amount)} (${x.payment_mode||'Cash'}) बचत जमा झाली आहे.\nनोंद: ${x.note||'-'}`;
+    return `<tr>
+      <td>${x.txn_date}</td><td>${mName(x.member_id)}</td><td class="amt-right">${fmt(x.amount)}</td><td>${x.payment_mode||'Cash'}</td><td>${x.note||''}</td>
+      <td>
+        <button class="btn btn-sm btn-wa" onclick='sendWhatsAppReceipt("${x.member_id}",${JSON.stringify(waMsg)})'>WhatsApp</button>
+        <button class="btn btn-sm btn-warn" onclick='editSav(${JSON.stringify(x)})'>Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="delRow('savings_transactions','${x.id}')">Del</button>
+      </td></tr>`;
+  }).join("");
+
+  document.getElementById("loansBody").innerHTML = loans.map(x=>`<tr>
+    <td>${mName(x.member_id)}</td><td class="amt-right">${fmt(x.principal_amount)}</td><td>${x.purpose||''}</td>
+    <td><input type="checkbox" ${x.chairman_approved?'checked':''} onchange="toggleApp('${x.id}','chairman_approved',this.checked)"></td>
+    <td><input type="checkbox" ${x.secretary_approved?'checked':''} onchange="toggleApp('${x.id}','secretary_approved',this.checked)"></td>
+    <td><input type="checkbox" ${x.treasurer_approved?'checked':''} onchange="toggleApp('${x.id}','treasurer_approved',this.checked)"></td>
+    <td><span class="badge ${x.status==='Disbursed'?'b-green':x.status==='Rejected'?'b-red':'b-yellow'}">${x.status}</span></td>
+    <td>
+      ${(x.chairman_approved && x.secretary_approved && x.treasurer_approved && x.status!=='Disbursed')?`<button class="btn btn-sm" onclick="disburseLoan('${x.id}','${x.member_id}',${x.principal_amount})">Disburse</button>`:''}
+      <button class="btn btn-sm btn-danger" onclick="delRow('loans','${x.id}')">Del</button>
+    </td></tr>`).join("");
+
+  document.getElementById("repayBody").innerHTML = repayments.map(x=>{
+    const ln = loans.find(l=>l.id==x.loan_id);
+    const mid = ln ? ln.member_id : "";
+    const waMsg = `नवचैतन्य शेतकरी गट\nकर्ज हप्ता जमा पावती (${x.payment_date})\nमुद्दल: ${fmt(x.principal_amount)} | व्याज: ${fmt(x.interest_amount)}`;
+    return `<tr>
+      <td>${x.payment_date}</td><td>${ln?mName(ln.member_id):x.loan_id}</td><td class="amt-right">${fmt(x.principal_amount)}</td><td class="amt-right">${fmt(x.interest_amount)}</td>
+      <td>
+        ${mid?`<button class="btn btn-sm btn-wa" onclick='sendWhatsAppReceipt("${mid}",${JSON.stringify(waMsg)})'>WhatsApp</button>`:''}
+        <button class="btn btn-sm btn-warn" onclick='editRep(${JSON.stringify(x)})'>Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="delRow('loan_repayments','${x.id}')">Del</button>
+      </td></tr>`;
+  }).join("");
+
+  document.getElementById("ledgerBody").innerHTML = ledger.map(x=>`<tr>
+    <td>${x.entry_date}</td><td>${x.entry_type}</td><td>${x.payment_mode||'Cash'}</td><td>${x.category}</td><td class="amt-right">${fmt(x.amount)}</td><td>${x.note||''}</td>
+    <td>
+      <button class="btn btn-sm btn-warn" onclick='editLed(${JSON.stringify(x)})'>Edit</button>
+      <button class="btn btn-sm btn-danger" onclick="delRow('ledger_entries','${x.id}')">Del</button>
+    </td></tr>`).join("");
+
+  if(ruleRow){
+    document.getElementById("ruleTitle").value = ruleRow.title||"";
+    document.getElementById("ruleContent").value = ruleRow.content||"";
+  }
+
+  document.getElementById("brSys").value = f.bankBal;
+  calcBR();
+  renderReports(f);
+}
+
+function calcBR(){
+  const sys = Number(document.getElementById("brSys").value || 0);
+  const stmt = Number(document.getElementById("brStmt").value || 0);
+  document.getElementById("brDiff").value = stmt - sys;
+}
+
+async function saveBR(){
+  const recDate = document.getElementById("brDate").value || today();
+  const sys = Number(document.getElementById("brSys").value || 0);
+  const stmt = Number(document.getElementById("brStmt").value || 0);
+  const diff = stmt - sys;
+  const note = document.getElementById("brNote").value.trim();
+  const {error} = await db.from("bank_reconciliation").insert([{
+    rec_date: recDate, system_balance: sys, statement_balance: stmt, difference: diff, note
+  }]);
+  if(error) return toast(error.message, true);
+  toast("Bank Reconciliation सेव्ह झाले!");
+  document.getElementById("brNote").value = "";
+  loadAll();
+}
+
+function renderReports(f){
+  const totLiab = f.totSav + Math.max(0, f.netProfit);
+  const totAssets = f.loanOut + f.cashBal + f.bankBal;
+  document.getElementById("bsLiabBody").innerHTML = `
+    <tr><td>सभासद बचत निधी (Net Member Savings)</td><td class="amt-right">${fmt(f.totSav)}</td></tr>
+    <tr><td>निव्वळ नफा / Surplus (Net Profit)</td><td class="amt-right">${fmt(Math.max(0,f.netProfit))}</td></tr>
+    <tr><th>एकूण देणी (Total Liabilities)</th><th class="amt-right">${fmt(totLiab)}</th></tr>`;
+  document.getElementById("bsAssetBody").innerHTML = `
+    <tr><td>कर्ज थकबाकी (Loans Outstanding)</td><td class="amt-right">${fmt(f.loanOut)}</td></tr>
+    <tr><td>रोकड शिल्लक (Cash in Hand)</td><td class="amt-right">${fmt(f.cashBal)}</td></tr>
+    <tr><td>बँक / UPI शिल्लक (Bank Balance)</td><td class="amt-right">${fmt(f.bankBal)}</td></tr>
+    <tr><th>एकूण येणी (Total Assets)</th><th class="amt-right">${fmt(totAssets)}</th></tr>`;
+
+  const totInc = f.totIntPaid + f.incOther;
+  document.getElementById("pnlBody").innerHTML = `
+    <tr><td>कर्ज व्याज जमा (Interest Collected)</td><td class="amt-right">${fmt(f.totIntPaid)}</td></tr>
+    <tr><td>इतर जमा (Other Income)</td><td class="amt-right">${fmt(f.incOther)}</td></tr>
+    <tr><th>एकूण उत्पन्न (Total Income)</th><th class="amt-right">${fmt(totInc)}</th></tr>
+    <tr><td>इतर खर्च (Operating Expenses)</td><td class="amt-right">${fmt(f.expOther)}</td></tr>
+    <tr><th>निव्वळ नफा / (तोटा) (Net Surplus/Loss)</th><th class="amt-right">${fmt(f.netProfit)}</th></tr>`;
+
+  const drTotal = f.totLoanDisb + f.expOther + Math.max(0,f.cashBal) + Math.max(0,f.bankBal);
+  const crTotal = f.totSav + f.totPrinPaid + f.totIntPaid + f.incOther;
+  document.getElementById("tbBody").innerHTML = `
+    <tr><td>Member Savings (Credit)</td><td class="amt-right">—</td><td class="amt-right">${fmt(f.totSav)}</td></tr>
+    <tr><td>Loans Disbursed (Debit)</td><td class="amt-right">${fmt(f.totLoanDisb)}</td><td class="amt-right">—</td></tr>
+    <tr><td>Loan Principal Repaid (Credit)</td><td class="amt-right">—</td><td class="amt-right">${fmt(f.totPrinPaid)}</td></tr>
+    <tr><td>Interest & Other Income (Credit)</td><td class="amt-right">—</td><td class="amt-right">${fmt(totInc)}</td></tr>
+    <tr><td>Operating Expenses (Debit)</td><td class="amt-right">${fmt(f.expOther)}</td><td class="amt-right">—</td></tr>
+    <tr><td>Cash & Bank Balance (Debit)</td><td class="amt-right">${fmt(Math.max(0,f.cashBal)+Math.max(0,f.bankBal))}</td><td class="amt-right">—</td></tr>
+    <tr><th>एकूण (Totals)</th><th class="amt-right">${fmt(drTotal)}</th><th class="amt-right">${fmt(crTotal)}</th></tr>`;
+
+  document.getElementById("lrBody").innerHTML = f.disbursedLoans.map(l=>{
+    const lReps = repayments.filter(r=>r.loan_id==l.id);
+    const pPaid = lReps.reduce((a,b)=>a+Number(b.principal_amount||0),0);
+    const iPaid = lReps.reduce((a,b)=>a+Number(b.interest_amount||0),0);
+    const bal = Math.max(0, Number(l.principal_amount||0) - pPaid);
+    return `<tr>
+      <td>#${String(l.id).slice(0,6)}</td><td>${mName(l.member_id)}</td>
+      <td class="amt-right">${fmt(l.principal_amount)}</td>
+      <td class="amt-right">${fmt(pPaid)}</td>
+      <td class="amt-right"><strong>${fmt(bal)}</strong></td>
+      <td class="amt-right">${fmt(iPaid)}</td>
+      <td><span class="badge ${bal===0?'b-green':'b-yellow'}">${bal===0?'Cleared':'Active'}</span></td>
+    </tr>`;
+  }).join("") || "<tr><td colspan='7'>कोणतेही कर्ज नाही</td></tr>";
+
+  const entries = [];
+  savings.forEach(s=>{
+    const amt = Number(s.amount||0);
+    entries.push({d:s.txn_date, p:`Saving - ${mName(s.member_id)} (${s.note||''})`, m:s.payment_mode||'Cash', dr:amt>0?amt:0, cr:amt<0?Math.abs(amt):0});
+  });
+  repayments.forEach(r=>entries.push({d:r.payment_date, p:`Loan Repay (P:${r.principal_amount}, I:${r.interest_amount})`, m:'Cash', dr:Number(r.principal_amount||0)+Number(r.interest_amount||0), cr:0}));
+  ledger.forEach(x=>entries.push({d:x.entry_date, p:`${x.category} (${x.note||''})`, m:x.payment_mode||'Cash', dr:x.entry_type==='Income'?Number(x.amount||0):0, cr:x.entry_type==='Expense'?Number(x.amount||0):0}));
+  f.disbursedLoans.forEach(l=>entries.push({d:(l.created_at||'').slice(0,10), p:`Loan Disbursed - ${mName(l.member_id)}`, m:'Cash', dr:0, cr:Number(l.principal_amount||0)}));
+  entries.sort((a,b)=>String(b.d).localeCompare(String(a.d)));
+  document.getElementById("dbBody").innerHTML = entries.map(e=>`<tr>
+    <td>${e.d}</td><td>${e.p}</td><td>${e.m}</td>
+    <td class="amt-right">${e.dr?fmt(e.dr):'—'}</td>
+    <td class="amt-right">${e.cr?fmt(e.cr):'—'}</td>
+  </tr>`).join("") || "<tr><td colspan='5'>नोंदी नाहीत</td></tr>";
+
+  document.getElementById("brBody").innerHTML = bankRecs.map(b=>`<tr>
+    <td>${b.rec_date}</td>
+    <td class="amt-right">${fmt(b.system_balance)}</td>
+    <td class="amt-right">${fmt(b.statement_balance)}</td>
+    <td class="amt-right"><span class="badge ${Number(b.difference)===0?'b-green':'b-yellow'}">${fmt(b.difference)}</span></td>
+    <td>${Number(b.difference)===0?'Matched ✅':(b.note||'Difference')}</td>
+  </tr>`).join("") || "<tr><td colspan='5'>कोणतीही नोंद नाही</td></tr>";
+}
+
+async function delRow(tbl, id){
+  if(!confirm("ही entry कायमची delete करायची का?")) return;
+  const {error} = await db.from(tbl).delete().eq("id",id);
+  if(error) return toast(error.message, true);
+  toast("Deleted successfully"); loadAll();
+}
+
+function editMem(x){
+  document.getElementById("editMemberId").value=x.id;
+  document.getElementById("mNo").value=x.member_no;
+  document.getElementById("mName").value=x.full_name;
+  document.getElementById("mPhone").value=x.phone||"";
+  document.getElementById("mVillage").value=x.village||"";
+  document.getElementById("mSaving").value=x.monthly_saving;
+  document.getElementById("mRole").value=x.role||"Member";
+  document.getElementById("mPin").value=x.pin||"1234";
+  document.getElementById("mStatus").value=x.status;
+  document.getElementById("cancelMemEdit").classList.remove("hidden");
+  window.scrollTo(0,0);
+}
+function resetMemForm(){ document.getElementById("memberForm").reset(); document.getElementById("editMemberId").value=""; document.getElementById("cancelMemEdit").classList.add("hidden"); }
+document.getElementById("memberForm").onsubmit = async (e)=>{
+  e.preventDefault();
+  const id=document.getElementById("editMemberId").value;
+  const payload={
+    member_no:document.getElementById("mNo").value.trim(),
+    full_name:document.getElementById("mName").value.trim(),
+    phone:document.getElementById("mPhone").value.trim(),
+    village:document.getElementById("mVillage").value.trim(),
+    monthly_saving:Number(document.getElementById("mSaving").value),
+    role:document.getElementById("mRole").value,
+    pin:document.getElementById("mPin").value.trim(),
+    status:document.getElementById("mStatus").value
+  };
+  const {error} = id ? await db.from("members").update(payload).eq("id",id) : await db.from("members").insert([payload]);
+  if(error) return toast(error.message, true);
+  toast(id?"Member updated":"Member added"); resetMemForm(); loadAll();
+};
+
+document.getElementById("memberExitForm").onsubmit = async (e)=>{
+  e.preventDefault();
+  const mid = document.getElementById("exMember").value;
+  const amt = Number(document.getElementById("exAmount").value||0);
+  const dt = document.getElementById("exDate").value;
+  const mode = document.getElementById("exMode").value;
+  const note = document.getElementById("exNote").value.trim() || "Member Exit Settlement";
+  if(!confirm(`सभासदाला ${fmt(amt)} परत देऊन Status 'Exited' करायचे का?`)) return;
+
+  const {data, error} = await db.rpc("process_member_exit", {
+    p_member_id: mid, p_withdraw_amount: amt, p_exit_date: dt, p_mode: mode, p_note: note
+  });
+  if(error || !data || !data.ok) return toast((data && data.error) || (error && error.message) || "Exit failed", true);
+  if(amt > 0){
+    await addMemberNotification(mid, "बचत परत / Exit Withdrawal", `आपली ${fmt(amt)} बचत रक्कम (${dt}, ${mode}) परत देण्यात आली आहे.`);
+  }
+  toast("सभासद Exited व बचत परत नोंद पूर्ण झाली!");
+  e.target.reset();
+  document.getElementById("exDate").value = today();
+  loadAll();
+};
+
+function editSav(x){
+  document.getElementById("editSavId").value=x.id;
+  document.getElementById("sMember").value=x.member_id;
+  document.getElementById("sAmount").value=x.amount;
+  document.getElementById("sDate").value=x.txn_date;
+  document.getElementById("sMode").value=x.payment_mode||"Cash";
+  document.getElementById("sNote").value=x.note||"";
+  document.getElementById("cancelSavEdit").classList.remove("hidden");
+  window.scrollTo(0,0);
+}
+function resetSavForm(){ document.getElementById("savingsForm").reset(); document.getElementById("editSavId").value=""; document.getElementById("sDate").value=today(); document.getElementById("cancelSavEdit").classList.add("hidden"); }
+document.getElementById("savingsForm").onsubmit = async (e)=>{
+  e.preventDefault();
+  const id=document.getElementById("editSavId").value;
+  const payload={
+    member_id:document.getElementById("sMember").value,
+    amount:Number(document.getElementById("sAmount").value),
+    txn_date:document.getElementById("sDate").value,
+    payment_mode:document.getElementById("sMode").value,
+    note:document.getElementById("sNote").value.trim()
+  };
+  const {error} = id ? await db.from("savings_transactions").update(payload).eq("id",id) : await db.from("savings_transactions").insert([payload]);
+  if(error) return toast(error.message, true);
+  if(!id){
+    await addMemberNotification(payload.member_id, "बचत नोंद (Savings Entry)", `दिनांक ${payload.txn_date} रोजी ${fmt(payload.amount)} (${payload.payment_mode}) बचत जमा झाली.`);
+  }
+  toast("Savings saved & member notified!"); resetSavForm(); loadAll();
+};
+
+document.getElementById("loanForm").onsubmit = async (e)=>{
+  e.preventDefault();
+  const {error} = await db.from("loans").insert([{
+    member_id:document.getElementById("lMember").value,
+    principal_amount:Number(document.getElementById("lAmount").value),
+    interest_rate:Number(document.getElementById("lRate").value),
+    tenure_months:Number(document.getElementById("lTenure").value),
+    purpose:document.getElementById("lPurpose").value.trim(),
+    status:"Pending", chairman_approved:false, secretary_approved:false, treasurer_approved:false
+  }]);
+  if(error) return toast(error.message, true);
+  toast("Loan created"); e.target.reset(); loadAll();
+};
+async function toggleApp(id, col, val){
+  const {error} = await db.from("loans").update({[col]:val}).eq("id",id);
+  if(error) return toast(error.message, true);
+  loadAll();
+}
+async function disburseLoan(id, mid, amt){
+  const {error} = await db.from("loans").update({status:"Disbursed"}).eq("id",id);
+  if(error) return toast(error.message, true);
+  await addMemberNotification(mid, "कर्ज वितरण (Loan Disbursed)", `आपले ${fmt(amt)} कर्ज मंजूर होऊन वितरित करण्यात आले आहे.`);
+  toast("Loan Disbursed & member notified!"); loadAll();
+}
+
+function editRep(x){
+  document.getElementById("editRepId").value=x.id;
+  document.getElementById("rLoan").value=x.loan_id;
+  document.getElementById("rPrincipal").value=x.principal_amount;
+  document.getElementById("rInterest").value=x.interest_amount;
+  document.getElementById("rDate").value=x.payment_date;
+  document.getElementById("cancelRepEdit").classList.remove("hidden");
+  window.scrollTo(0,0);
+}
+function resetRepForm(){ document.getElementById("repayForm").reset(); document.getElementById("editRepId").value=""; document.getElementById("rDate").value=today(); document.getElementById("cancelRepEdit").classList.add("hidden"); }
+document.getElementById("repayForm").onsubmit = async (e)=>{
+  e.preventDefault();
+  const id=document.getElementById("editRepId").value;
+  const payload={ loan_id:document.getElementById("rLoan").value, principal_amount:Number(document.getElementById("rPrincipal").value), interest_amount:Number(document.getElementById("rInterest").value), payment_date:document.getElementById("rDate").value };
+  const {error} = id ? await db.from("loan_repayments").update(payload).eq("id",id) : await db.from("loan_repayments").insert([payload]);
+  if(error) return toast(error.message, true);
+  if(!id){
+    const ln = loans.find(l=>l.id==payload.loan_id);
+    if(ln) await addMemberNotification(ln.member_id, "कर्ज हप्ता जमा (Loan Repayment)", `दिनांक ${payload.payment_date} रोजी मुद्दल ${fmt(payload.principal_amount)} व व्याज ${fmt(payload.interest_amount)} जमा झाले.`);
+  }
+  toast("Repayment saved & member notified!"); resetRepForm(); loadAll();
+};
+
+function editLed(x){
+  document.getElementById("editLedId").value=x.id;
+  document.getElementById("ledDate").value=x.entry_date;
+  document.getElementById("ledType").value=x.entry_type;
+  document.getElementById("ledMode").value=x.payment_mode||"Cash";
+  document.getElementById("ledCat").value=x.category;
+  document.getElementById("ledAmount").value=x.amount;
+  document.getElementById("ledNote").value=x.note||"";
+  document.getElementById("cancelLedEdit").classList.remove("hidden");
+  window.scrollTo(0,0);
+}
+function resetLedForm(){ document.getElementById("ledgerForm").reset(); document.getElementById("editLedId").value=""; document.getElementById("ledDate").value=today(); document.getElementById("cancelLedEdit").classList.add("hidden"); }
+document.getElementById("ledgerForm").onsubmit = async (e)=>{
+  e.preventDefault();
+  const id=document.getElementById("editLedId").value;
+  const payload={ entry_date:document.getElementById("ledDate").value, entry_type:document.getElementById("ledType").value, payment_mode:document.getElementById("ledMode").value, category:document.getElementById("ledCat").value, amount:Number(document.getElementById("ledAmount").value), note:document.getElementById("ledNote").value };
+  const {error} = id ? await db.from("ledger_entries").update(payload).eq("id",id) : await db.from("ledger_entries").insert([payload]);
+  if(error) return toast(error.message, true);
+  toast("Ledger saved"); resetLedForm(); loadAll();
+};
+
+document.getElementById("rulesForm").onsubmit = async (e)=>{
+  e.preventDefault();
+  const payload={ title:document.getElementById("ruleTitle").value.trim(), content:document.getElementById("ruleContent").value.trim(), updated_at:new Date().toISOString() };
+  const {error} = ruleRow ? await db.from("group_rules").update(payload).eq("id",ruleRow.id) : await db.from("group_rules").insert([payload]);
+  if(error) return toast(error.message, true);
+  toast("नियमावली सेव्ह झाली!"); loadAll();
+};
+
+function exportCSV(){
+  const rows=[["MemberNo","Name","Role","Phone","NetSaved","Status","ExitDate"], ...members.map(x=>[x.member_no,x.full_name,x.role,x.phone,mSavedTotal(x.id),x.status,x.exit_date||''])];
+  const csv=rows.map(r=>r.map(v=>`"${String(v||'').replace(/"/g,'""')}"`).join(",")).join("\n");
+  const a=document.createElement("a"); a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(csv); a.download="navchaitanya_report.csv"; a.click();
+}
+
+document.getElementById("memberLoginForm").onsubmit = async (e)=>{
+  e.preventDefault();
+  curMemberNo=document.getElementById("loginMemberNo").value.trim();
+  curMemberPin=document.getElementById("loginPin").value.trim();
+  await loadMemberPortal();
+};
+
+async function loadMemberPortal(){
+  const {data, error} = await db.rpc("get_member_passbook", { p_member_no: curMemberNo, p_pin: curMemberPin });
+  if(error || !data || !data.ok) return toast((data && data.error) || (error && error.message) || "Invalid login", true);
+
+  document.getElementById("authScreen").classList.add("hidden");
+  document.getElementById("adminApp").classList.add("hidden");
+  document.getElementById("memberApp").classList.remove("hidden");
+
+  const mem=data.member; curMemberRole=mem.role||"Member";
+  document.getElementById("memHeaderName").textContent = mem.full_name;
+  document.getElementById("memHeaderMeta").textContent = `${mem.member_no} • ${curMemberRole} • ${mem.village||''}`;
+
+  const ms=data.savings||[]; const ml=data.loans||[];
+  document.getElementById("mpSavings").textContent = fmt(ms.reduce((a,b)=>a+Number(b.amount||0),0));
+  document.getElementById("mpLoans").textContent = fmt(ml.filter(x=>x.status==="Disbursed").reduce((a,b)=>a+Number(b.principal_amount||0),0));
+
+  const notifs = data.notifications || [];
+  document.getElementById("mpNotifsBody").innerHTML = notifs.length
+    ? notifs.map(n=>`<div class="notif-item"><strong>${n.title}</strong><div>${n.message}</div><small>${String(n.created_at||'').replace('T',' ').slice(0,16)}</small></div>`).join("")
+    : `<small style="color:var(--muted);">कोणतेही नवीन संदेश नाहीत.</small>`;
+
+  const gs = data.group_summary || {};
+  document.getElementById("gsTotalSavings").textContent = fmt(gs.total_savings||0);
+  document.getElementById("gsLoansDisbursed").textContent = fmt(gs.loans_disbursed||0);
+  document.getElementById("gsOutstanding").textContent = fmt(gs.outstanding_loan||0);
+  document.getElementById("gsInterest").textContent = fmt(gs.interest_collected||0);
+  document.getElementById("gsMembers").textContent = gs.active_members||0;
+
+  if(data.rules){
+    document.getElementById("mpRuleTitle").textContent = data.rules.title || "गटाची नियमावली";
+    document.getElementById("mpRuleContent").textContent = data.rules.content || "";
+  }
+
+  document.getElementById("mpSavingsBody").innerHTML = ms.map(s=>`<tr><td>${s.txn_date}</td><td class="amt-right">${fmt(s.amount)}</td><td>${s.payment_mode||'Cash'}</td><td>${s.note||''}</td></tr>`).join("") || "<tr><td colspan='4'>नोंद नाही</td></tr>";
+  document.getElementById("mpLoansBody").innerHTML = ml.map(l=>`<tr><td class="amt-right">${fmt(l.principal_amount)}</td><td>${l.tenure_months} म.</td><td>${l.purpose||''}</td><td>${l.chairman_approved?'✅':'⏳'}</td><td>${l.secretary_approved?'✅':'⏳'}</td><td>${l.treasurer_approved?'✅':'⏳'}</td><td><span class="badge ${l.status==='Disbursed'?'b-green':l.status==='Rejected'?'b-red':'b-yellow'}">${l.status}</span></td></tr>`).join("") || "<tr><td colspan='7'>कर्ज अर्ज नाही</td></tr>";
+
+  const op=document.getElementById("officerPanel");
+  if(["Chairman","Secretary","Treasurer"].includes(curMemberRole)){
+    op.classList.remove("hidden");
+    document.getElementById("officerRoleLabel").textContent = curMemberRole;
+    const pl=data.pending_loans||[];
+    document.getElementById("officerLoansBody").innerHTML = pl.map(l=>`<tr>
+      <td>${l.member_no} ${l.full_name}</td><td class="amt-right">${fmt(l.principal_amount)}</td><td>${l.purpose||''}</td>
+      <td>${l.chairman_approved?'✅':'⏳'}</td><td>${l.secretary_approved?'✅':'⏳'}</td><td>${l.treasurer_approved?'✅':'⏳'}</td>
+      <td><span class="badge b-yellow">${l.status}</span></td>
+      <td>
+        <button class="btn btn-sm" onclick="officerAct('${l.id}','approve')">Approve</button>
+        <button class="btn btn-sm btn-danger" onclick="officerAct('${l.id}','reject')">Reject</button>
+      </td></tr>`).join("") || "<tr><td colspan='8'>कोणताही प्रलंबित अर्ज नाही</td></tr>";
+  } else {
+    op.classList.add("hidden");
+  }
+}
+
+document.getElementById("changePinForm").onsubmit = async (e)=>{
+  e.preventDefault();
+  const oldP = document.getElementById("oldPin").value.trim();
+  const newP = document.getElementById("newPin").value.trim();
+  const {data, error} = await db.rpc("change_member_pin", {
+    p_member_no: curMemberNo, p_old_pin: oldP, p_new_pin: newP
+  });
+  if(error || !data || !data.ok) return toast((data && data.error) || (error && error.message) || "PIN बदलता आला नाही", true);
+  curMemberPin = newP;
+  toast("तुमचा PIN यशस्वीरित्या बदलला!");
+  e.target.reset();
+};
+
+document.getElementById("memberLoanAppForm").onsubmit = async (e)=>{
+  e.preventDefault();
+  const {data, error} = await db.rpc("submit_member_loan_application", {
+    p_member_no: curMemberNo, p_pin: curMemberPin,
+    p_amount: Number(document.getElementById("mlAmount").value),
+    p_tenure: Number(document.getElementById("mlTenure").value),
+    p_purpose: document.getElementById("mlPurpose").value.trim()
+  });
+  if(error || !data || !data.ok) return toast("Error submitting application", true);
+  toast("कर्ज अर्ज यशस्वीरित्या सादर झाला!");
+  e.target.reset();
+  loadMemberPortal();
+};
+
+async function officerAct(loanId, action){
+  const {data, error} = await db.rpc("approve_loan_by_role", {
+    p_member_no: curMemberNo, p_pin: curMemberPin, p_loan_id: loanId, p_action: action
+  });
+  if(error || !data || !data.ok) return toast("Action failed", true);
+  toast(action==="approve"?"मंजुरी नोंदवली!":"अर्ज नामंजूर केला");
+  loadMemberPortal();
+}
+
+function logoutMember(){ location.reload(); }
+db.auth.getSession().then(({data})=>{ if(data && data.session) openAdmin(data.session.user.email); });
+</script>
+</body>
+</html>
